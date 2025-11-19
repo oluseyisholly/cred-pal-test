@@ -1,102 +1,48 @@
 /** @format */
 
 import { NextFunction, Request, Response } from "express"
-import { hashPassword, matchPassword } from "../../common/hashings"
 import { catchError, success, tokenize, generateOTP } from "../../common/utils"
 import {
-    composeFilter,
-    generateCustomerId,
-    generateDefaultPassword,
-    lookupAgentByCode,
-    sendNewUserMail,
+    composeFilter
 } from "./helper"
 import UserService from "./service"
 import { recordAudit } from "../audit-trails/controller"
 import JsonToCsvUtility from "../../common/utils/json.csv"
 import Postmark from "../../common/thirdParty/emails/postmark"
 import verifyEmail from "../../common/thirdParty/emails/templates/verifyEmail"
-import { Op } from "sequelize"
-import db from "../../../database/postgres/models"
+
 
 export const create = async (
     req: Request,
     res: Response,
     next: NextFunction
 ) => {
-    const { password, company, profileImage, countryCode, agentCode } = req.body
+    const { profileImage, countryCode } = req.body
     try {
         const otp = generateOTP()
-        const defaultPassword = generateDefaultPassword()
-        const customerId = generateCustomerId();
 
-        // Look up agent by agent code if provided (for referral signup)
-        const {
-            agentId,
-            agentName,
-            agentCode: foundAgentCode,
-        } = await lookupAgentByCode(agentCode, req.admin?.id)
-
-        const User = await new UserService({}).create({
+        const user = await new UserService({}).create({
             ...req.body,
             isActive: true,
-            ...(agentId && { agent: agentId }),
-            ...(foundAgentCode && { agentCodefk: foundAgentCode }),
-            customerId,
-            password: req.admin?.id
-                ? hashPassword(defaultPassword)
-                : hashPassword(password), // GENERATE RANDOM PASSWORD IF FROM ADMIN
             meta: {
-                ...company,
                 profileImage,
                 countryCode,
                 otp,
-                hasDefaultPassword: !!req.admin?.id,
-                ...(agentName && { agentName }),
             },
         })
-
-        // send email
-        sendNewUserMail(
-            !!req.admin?.id,
-            User,
-            defaultPassword,
-            User.meta.otp.toString()
-        )
 
         if (req.admin) {
             const obj = {
                 adminId: String(req.admin.id),
                 activity: req.admin
-                    ? `${req.admin.firstName} ${req.admin.lastName} added an User; ${User.lastName} ${User.firstName}`
-                    : `${User.firstName} ${User.lastName} registered an account`,
-                meta: User,
+                    ? `${req.admin.name} added an User; ${user.lastName} ${user.firstName}`
+                    : `${user.firstName} ${user.lastName} registered an account`,
+                meta: user,
             }
             await recordAudit(obj)
         }
-        return res
-            .status(200)
-            .json(success("User created successfully", User))
+        return res.status(200).json(success("User created successfully", user))
     } catch (error: any) {
-        console.log(error, "User CREATE ERROR");
-        // Handle unique constraint errors gracefully
-        if (error?.name === 'SequelizeUniqueConstraintError' || error?.original?.code === '23505') {
-            const field = error?.errors?.[0]?.path || 'field';
-            const constraintName = error?.original?.constraint || '';
-        
-            if (field === 'email' || constraintName.includes('email')) {
-                return next(catchError('This email address is already registered. Please use a different email or try logging in.', 400))
-            } else if (field === 'phoneNumber' || constraintName.includes('phone')) {
-                return next(catchError('This phone number is already registered. Please use a different phone number.', 400))
-            } else {
-                return next(catchError('Something went wrong. Please try again.', 400))
-            }
-        }
-        
-        // Handle agent code not found
-        if (error?.message?.includes('agent') && error?.message?.includes('not found')) {
-            return next(catchError('The agent code you entered is invalid. Please check the code and try again.', 400))
-        }
-        
         next(error)
     }
 }
@@ -106,49 +52,64 @@ export const login = async (
     res: Response,
     next: NextFunction
 ) => {
-    const { email, password } = req.body
+    const { countryCode, phoneNumber } = req.body
     try {
         const otp = generateOTP()
-        const User = await new UserService({
-            email,
+        const user = await new UserService({
+            countryCode,
+            phoneNumber,
             isActive: true,
         }).findOne()
 
-        if (!User) throw catchError("Email/Password incorrect", 400)
-        if (!matchPassword(password, User?.password)) {
-            throw catchError("Email/Password incorrect!", 400)
-        }
+        if (!user) throw catchError("incorrect detail", 400)
 
-        if (!User.verified) {
-            const inv = await new UserService({ id: User.id }).update({
-                meta: { ...User.meta, otp },
-            })
-            new Postmark().send(
-                User.email,
-                "Welcome Mail",
-                "Verify Your Account",
-                verifyEmail(
-                    "Verify Your Account",
-                    inv.meta.otp.toString(),
-                    `${User.firstName} ${User.lastName}`
-                )
+        await new UserService({ id: user.id }).update({
+            meta: { ...user.meta, otp },
+        });
+
+        new Postmark().send(
+            user.email,
+            "Verify Login",
+            "Verify Login",
+            verifyEmail(
+                "Verify Login",
+                user.meta.otp.toString(),
+                `${user.firstName} ${user.lastName}`
             )
+        )
+
+        return res.status(200).json(success("User login successfully", {}))
+    } catch (error) {
+        next(error)
+    }
+}
+
+export const verifyLogin = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    const { countryCode, phoneNumber, otp } = req.body
+    try {
+        const user = await new UserService({
+            countryCode,
+            phoneNumber,
+            isActive: true,
+        }).findOne()
+
+        if (!user) throw catchError("incorrect detail", 400)
+            // check for otp time
+        if (user.meta.otp !== otp) throw catchError("Invalid OTP. Please check your email", 400);
+
+        await new UserService({ id: user.id }).update({
+            meta: { ...user.meta, otp: null },
+        });
+        
+        const token = {
+            id: user.id
         }
 
-        const data = {
-            id: User.id,
-            firstName: User.firstName,
-            lastName: User.lastName,
-            email: User.email,
-            verified: User.verified,
-            hasDefaultPassword: User.meta.hasDefaultPassword,
-        }
-
-        const token = await tokenize(data)
-
-        return res
-            .status(200)
-            .json(success("User login successfully", data, { token }))
+        return res.status(200).json(success("User login successfully", {}, { token }))
     } catch (error) {
         next(error)
     }
@@ -173,7 +134,7 @@ export const update = async (
         if (req.admin?.id) {
             const obj = {
                 adminId: String(req.admin.id),
-                activity: `${req.admin.firstName} ${req.admin.lastName} updated an User, ${User.lastName} ${User.firstName}`,
+                activity: `${req.admin.name} updated an User, ${User.lastName} ${User.firstName}`,
                 meta: User,
             }
             await recordAudit(obj)
@@ -219,7 +180,7 @@ export const remove = async (
 
         const obj = {
             adminId: String(req.admin.id),
-            activity: `${req.admin.firstName} ${req.admin.lastName} deleted an User; ${User.lastName} ${User.firstName}`,
+            activity: `${req.admin.name} deleted an User; ${User.lastName} ${User.firstName}`,
             meta: User,
         }
         await recordAudit(obj)
@@ -262,19 +223,9 @@ export const fetch = async (
             nextPage as string,
             prev as string,
             [["createdAt", "DESC"]],
-            [
-                {
-                    model: db.Admin,
-                    as: "agentAs",
-                    attributes: ["id", "firstName", "lastName", "agentCode"],
-                    required: false,
-                },
-            ]
         )
 
-        return res
-            .status(200)
-            .json(success("User fetch successfully", User))
+        return res.status(200).json(success("User fetch successfully", User))
     } catch (error) {
         next(error)
     }
@@ -288,14 +239,6 @@ export const dashboard = async (
     try {
         // Build base filter for agent if applicable
         let baseFilter: any = {}
-        if (req.admin?.id && req.admin?.agentCode) {
-            baseFilter = {
-                [Op.or]: [
-                    { agent: { [Op.eq]: req.admin.id } },
-                    { agentCodefk: { [Op.eq]: req.admin.agentCode } },
-                ],
-            }
-        }
 
         const [total, defaults, active, inactive] = await Promise.all([
             new UserService(baseFilter).countDocuments(),
@@ -337,11 +280,7 @@ export const download = async (
             search as string
         )
 
-        return JsonToCsvUtility.sendCsvBinaryResponse(
-            Users,
-            "Users.csv",
-            res
-        )
+        return JsonToCsvUtility.sendCsvBinaryResponse(Users, "Users.csv", res)
     } catch (error) {
         next(error)
     }
@@ -375,8 +314,7 @@ export const uploadProfilePhoto = async (
         )
 
         // Update User profile with photo URL
-        const UserId =
-            req.user?.id || req.body.UserId || req.query.UserId
+        const UserId = req.user?.id || req.body.UserId || req.query.UserId
 
         if (!UserId) {
             throw catchError("User ID is required", 400)

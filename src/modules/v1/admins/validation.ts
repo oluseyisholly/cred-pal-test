@@ -2,22 +2,16 @@
 
 import { NextFunction, Request, Response } from "express"
 import { z } from "zod"
-import { catchError, generateOTP } from "../../common/utils"
-import AdminService from "./service"
-import Postmark from "../../common/thirdParty/emails/postmark"
-import verifyEmail from "../../common/thirdParty/emails/templates/verifyEmail"
+import { catchError } from "../../common/utils"
+
 
 export const addAdminSchema = z.object({
-    firstName: z
+    name: z
         .string({ required_error: "firstName is required" })
         .min(1, "firstName cannot be empty"),
-    lastName: z
-        .string({ required_error: "lastName is required" })
-        .min(1, "lastName cannot be empty"),
     email: z
         .string({ required_error: "Enter a valid email" })
-        .email()
-        .optional(),
+        .email(),
     phoneNumber: z
         .string({ required_error: "Enter a valid phone number" })
         .optional(),
@@ -83,6 +77,7 @@ export const loginSchema = z
     .object({
         email: z
             .string({ required_error: "Email is required" })
+            .email()
             .min(1, "Email cannot be empty"),
         password: z
             .string({ required_error: "Password is required" })
@@ -109,78 +104,6 @@ export const verifyAdminSchema = z.object({
 export const resendAdminSchema = z.object({
     email: z.string({ required_error: "Enter a valid email" }).email(),
 })
-
-export const validateVerifyAdminRequest = async (
-    req: Request,
-    _res: Response,
-    next: NextFunction
-) => {
-    const { otp, email } = req.body
-    try {
-        const admin = await new AdminService({ email }).findOne()
-
-        if (!admin) {
-            throw catchError("Unknown Account", 404);
-        }
-        
-        const storedOTP = admin.meta?.otp;
-        const receivedOTP = String(otp);
-        const storedOTPStr = String(storedOTP);
-        
-        if (!admin.meta?.otp) {
-            throw catchError("No OTP found. Please request a new one.", 400);
-        }
-        
-        if (storedOTPStr !== receivedOTP) {
-            throw catchError("Invalid OTP", 400);
-        }
-
-        req.params.id = String(admin.id)
-        req.body = { 
-            meta: { 
-                ...admin.meta, 
-                otp: null, 
-                verified: true 
-            } 
-        }
-        return next()
-    } catch (error) {
-        console.log("ERROR in validateVerifyAdminRequest:", error);
-        next(error)
-    }
-}
-
-export const validateResendAdminRequest = async (
-    req: Request,
-    _res: Response,
-    next: NextFunction
-) => {
-    const { email } = req.body
-    try {
-        const admin = await new AdminService({ email }).findOne()
-
-        if (!admin) throw catchError("Unknown Account", 404)
-        const otp = generateOTP()
-
-        // send email
-        new Postmark().send(
-            admin.email,
-            "Welcome Mail",
-            "Verify your Email",
-            verifyEmail(
-                "Verify your Email",
-                otp.toString(),
-                `${admin.firstName} ${admin.lastName}`
-            )
-        )
-        
-        req.params.id = String(admin.id)
-        req.body = { meta: { ...admin.meta, otp } }
-        return next()
-    } catch (error) {
-        next(error)
-    }
-}
 
 export const validateCreateRequest = async (
     req: Request,

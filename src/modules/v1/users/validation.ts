@@ -3,7 +3,7 @@
 import { NextFunction, Request, Response } from "express"
 import { z } from "zod"
 import { catchError, generateOTP } from "../../common/utils"
-import InvestorService from "./service"
+import UserService from "./service"
 import Postmark from "../../common/thirdParty/emails/postmark"
 import verifyEmail from "../../common/thirdParty/emails/templates/verifyEmail"
 import resetPasswordEmail from "../../common/thirdParty/emails/templates/resetPassword"
@@ -23,19 +23,6 @@ export const createSchema = z.object({
         .max(15, "Phone number cannot exceed 15 digits")
         .regex(/^[0-9+\-\s()]+$/, "Phone number contains invalid characters"),
     countryCode: z.string().optional(),
-    city: z.string({ required_error: "City is required" }),
-    country: z.string({required_error: "Country is required"}),
-    agentCode: z.string().optional(),
-    profileImage: z.string().optional(),
-    password: z
-        .string({ required_error: "Password is required" })
-        .min(1, "Password cannot be empty"),
-    company: z.object({
-        name: z.string().optional(),
-        rcNumber: z.string(),
-        email: z.string(),
-        address: z.string()
-    }).optional()
 })
 
 export const updateSchema = z.object({
@@ -58,10 +45,18 @@ export const updateSchema = z.object({
 })
 
 export const loginSchema = z.object({
-    email: z.string({ required_error: "Enter a valid email" }).email(),
-    password: z
-        .string({ required_error: "Password is required" })
-        .min(1, "Password cannot be empty"),
+    countryCode: z.string({ required_error: "Enter a valid country code" }),
+    phoneNumber: z
+        .string({ required_error: "Phone Number is required" })
+        .min(1, "Phone Number cannot be empty"),
+})
+
+export const verifyLoginSchema = z.object({
+    otp: z.string({ required_error: "Enter a OTP" }),
+    countryCode: z.string({ required_error: "Enter a valid country code" }),
+    phoneNumber: z
+        .string({ required_error: "Phone Number is required" })
+        .min(1, "Phone Number cannot be empty"),
 })
 
 export const verifySchema = z.object({
@@ -109,13 +104,13 @@ export const validateCreateRequest = async (
 ) => {
     const { phoneNumber, email } = req.body
     try {
-        const [investorWithEmail, investorWithPhone] = await Promise.all([
-            new InvestorService({ email }).findOne(),
-            new InvestorService({ phoneNumber }).findOne(),
+        const [userWithEmail, userWithPhone] = await Promise.all([
+            new UserService({ email }).findOne(),
+            new UserService({ phoneNumber }).findOne(),
         ])
 
-        if (investorWithEmail) throw catchError("Email already in use")
-        if (investorWithPhone) throw catchError("Phone Number already in use")
+        if (userWithEmail) throw catchError("Email already in use")
+        if (userWithPhone) throw catchError("Phone Number already in use")
 
         return next()
     } catch (error) {
@@ -131,21 +126,21 @@ export const validateUpdateRequest = async (
     const { phoneNumber, email } = req.body
     const { id } = req.query
     try {
-        const [investor, investorWithEmail, investorWithPhone] =
+        const [user, userWithEmail, userWithPhone] =
             await Promise.all([
-                new InvestorService({
+                new UserService({
                     id: String(id || req.user.id),
                 }).findOne(),
-                new InvestorService({ email }).findOne(),
-                new InvestorService({ phoneNumber }).findOne(),
+                new UserService({ email }).findOne(),
+                new UserService({ phoneNumber }).findOne(),
             ])
 
-        if (!investor) throw catchError("Unknown Account", 404)
-        if (investorWithEmail && investor.email !== investorWithEmail.email)
+        if (!user) throw catchError("Unknown Account", 404)
+        if (userWithEmail && user.email !== userWithEmail.email)
             throw catchError("Email already in use")
         if (
-            investorWithPhone &&
-            investor.phoneNumber !== investorWithPhone.phoneNumber
+            userWithPhone &&
+            user.phoneNumber !== userWithPhone.phoneNumber
         )
             throw catchError("Phone Number already in use")
 
@@ -163,27 +158,27 @@ export const validateResendRequest = async (
 ) => {
     const { email } = req.body
     try {
-        const investor = await new InvestorService({ email }).findOne()
+        const user = await new UserService({ email }).findOne()
 
-        if (!investor) throw catchError("Unknown Account", 404)
+        if (!user) throw catchError("Unknown Account", 404)
         const otp = generateOTP()
 
         console.log({ otp }, "BEFORE SENDING MAIL");
             // send email
         new Postmark().send(
-            investor.email,
+            user.email,
             "Welcome Mail",
             "Verify Your Account",
             verifyEmail(
                 "Verify Your Account",
                 otp.toString(),
-                `${investor.firstName} ${investor.lastName}`
+                `${user.firstName} ${user.lastName}`
             )
         )
         
         console.log({ otp }, "AFTER SENDING MAIL");
-        req.params.id = String(investor.id)
-        req.body = { meta: { ...investor.meta, otp } }
+        req.params.id = String(user.id)
+        req.body = { meta: { ...user.meta, otp } }
         return next()
     } catch (error) {
         next(error)
@@ -197,14 +192,14 @@ export const validateForgotPasswordRequest = async (
 ) => {
     const { email } = req.body
     try {
-        const investor = await new InvestorService({ email }).findOne()
+        const user = await new UserService({ email }).findOne()
 
-        if (!investor) throw catchError("Unknown Account", 404)
+        if (!user) throw catchError("Unknown Account", 404)
         const otp = generateOTP()
 
             // send email
         new Postmark().send(
-            investor.email,
+            user.email,
             "Welcome Mail",
             "Forgot your Password?",
             resetPasswordEmail(
@@ -213,8 +208,8 @@ export const validateForgotPasswordRequest = async (
             )
         )
         
-        req.params.id = String(investor.id)
-        req.body = { meta: { ...investor.meta, otp } }
+        req.params.id = String(user.id)
+        req.body = { meta: { ...user.meta, otp } }
         return next()
     } catch (error) {
         next(error)
@@ -228,13 +223,13 @@ export const validateResetPasswordRequest = async (
 ) => {
     const { email, otp, password } = req.body
     try {
-        const investor = await new InvestorService({ email }).findOne()
+        const user = await new UserService({ email }).findOne()
 
-        if (!investor) throw catchError("Unknown Account", 404)
-        if (String(investor.meta.otp) !== otp) throw catchError("Invalid OTP", 400);
+        if (!user) throw catchError("Unknown Account", 404)
+        if (String(user.meta.otp) !== otp) throw catchError("Invalid OTP", 400);
         
-        req.params.id = String(investor.id)
-        req.body = { meta: { ...investor.meta, otp: null }, password: hashPassword(password) }
+        req.params.id = String(user.id)
+        req.body = { meta: { ...user.meta, otp: null }, password: hashPassword(password) }
         return next()
     } catch (error) {
         next(error)
@@ -248,12 +243,12 @@ export const validateChangePasswordRequest = async (
 ) => {
     const { password } = req.body
     try {
-        const investor = await new InvestorService({ id: String(req.user.id) }).findOne()
+        const user = await new UserService({ id: String(req.user.id) }).findOne()
 
-        if (!investor) throw catchError("Unknown Account", 404)
+        if (!user) throw catchError("Unknown Account", 404)
         
-        req.params.id = String(investor.id)
-        req.body = { meta: { ...investor.meta, hasDefaultPassword: false }, password: hashPassword(password) }
+        req.params.id = String(user.id)
+        req.body = { meta: { ...user.meta, hasDefaultPassword: false }, password: hashPassword(password) }
         return next()
     } catch (error) {
         next(error)
@@ -267,13 +262,13 @@ export const validateVerifyRequest = async (
 ) => {
     const { otp, email } = req.body
     try {
-        const investor = await new InvestorService({ email }).findOne()
+        const user = await new UserService({ email }).findOne()
 
-        if (!investor) throw catchError("Unknown Account", 404)
-        if (String(investor.meta.otp) !== otp) throw catchError("Invalid OTP", 400);
+        if (!user) throw catchError("Unknown Account", 404)
+        if (String(user.meta.otp) !== otp) throw catchError("Invalid OTP", 400);
 
-        req.params.id = String(investor.id)
-        req.body = { meta: { ...investor.meta, otp: null }, verified: true }
+        req.params.id = String(user.id)
+        req.body = { meta: { ...user.meta, otp: null }, verified: true }
         return next()
     } catch (error) {
         next(error)
@@ -286,14 +281,13 @@ export const validateStatusRequest = async (
     next: NextFunction
 ) => {
     const { id } = req.query;
-    const { status } = req.body;
+    // const { status } = req.body;
     try {
-        const investor = await new InvestorService({
+        const user = await new UserService({
             id: String(id || req.user.id),
         }).findOne()
 
-        if (!investor) throw catchError("Unknown Account", 404);
-        if (investor.status === status) throw catchError(`Investor already ${investor.status}`, 400);
+        if (!user) throw catchError("Unknown Account", 404);
         req.body = { isActive: false }
 
         req.params.id = String(id)
@@ -311,12 +305,12 @@ export const validateStateRequest = async (
     const { id } = req.query;
     const { isActive } = req.body;
     try {
-        const investor = await new InvestorService({
+        const user = await new UserService({
             id: String(id || req.user.id),
         }).findOne()
 
-        if (!investor) throw catchError("Unknown Account", 404);
-        if (investor.isActive === isActive) throw catchError(`Investor already ${investor.isActive ? "Activated" : "Deactivated"}`, 400);
+        if (!user) throw catchError("Unknown Account", 404);
+        if (user.isActive === isActive) throw catchError(`Investor already ${user.isActive ? "Activated" : "Deactivated"}`, 400);
 
         req.params.id = String(id)
         return next()
@@ -331,16 +325,16 @@ export const validateNotificationPreferencesRequest = async (
     next: NextFunction
 ) => {
     try {
-        const investor = await new InvestorService({
+        const user = await new UserService({
             id: String(req.user.id),
         }).findOne()
 
-        if (!investor) throw catchError("Unknown Account", 404);
+        if (!user) throw catchError("Unknown Account", 404);
 
-        req.params.id = String(investor.id)
+        req.params.id = String(user.id)
         req.body = { 
             meta: { 
-                ...investor.meta, 
+                ...user.meta, 
                 notificationPreferences: req.body 
             } 
         }

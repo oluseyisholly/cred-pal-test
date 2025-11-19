@@ -5,8 +5,6 @@ import { differenceInMinutes } from "date-fns"
 import {
     catchError,
     compareCode,
-    generateAgentCode,
-    generateOTP,
     getCode,
     success,
     tokenize,
@@ -17,8 +15,7 @@ import { hashPassword, matchPassword } from "../../common/hashings"
 import { recordAudit } from "../audit-trails/controller"
 import db from "../../../database/postgres/models"
 import { composeFilter } from "./helper"
-import newAdminCredentials from "../../common/thirdParty/emails/templates/newAdminCredentials"
-
+import { IAdmin } from "../../../types"
 
 export const addAdmin = async (
     req: Request,
@@ -29,8 +26,7 @@ export const addAdmin = async (
 
     try {
         const {
-            firstName,
-            lastName,
+            name,
             email,
             roleId,
             password,
@@ -47,92 +43,22 @@ export const addAdmin = async (
             throw catchError("Admin with email/phone number exist", 400)
         }
 
-        // Get role information to check if it's an Agent role
-        const role = await db.Role.findOne({
-            where: { id: roleId },
-            attributes: ["name"],
-        })
-
-        if (!role) {
-            throw catchError("Role not found", 404)
-        }
-
-        const roleName =
-            (role as any)?.get?.("name") ??
-            (role as any)?.dataValues?.name ??
-            (role as any)?.name
-        const isPrivilegedRole =
-            String(roleName || "")
-                .toLowerCase()
-                .includes("agent") ||
-            String(roleName || "")
-                .toLowerCase()
-                .includes("super admin")
-
-        //generate Agent Code
-        const agentCode = generateAgentCode(firstName, lastName)
-
         let finalPassword = password
-        let otp: number | undefined = undefined
-        const isAgentSelfSignup =
-            !req.admin &&
-            String(roleName || "")
-                .toLowerCase()
-                .includes("agent")
-
-        // Prepare email side-effects to run AFTER successful commit
-        let sendAdminCreatedEmail = false
-        let sendSelfSignupOtpEmail = false
-        let adminCreatedPasswordForEmail = ""
-        let adminCreatedAgentCodeForEmail: string | undefined
-
-        if (isPrivilegedRole && !isAgentSelfSignup) {
-            // Generate a random 8-character password for admin-created agents
-            const chars =
-                "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
-            finalPassword = Array.from({ length: 8 }, () =>
-                chars.charAt(Math.floor(Math.random() * chars.length))
-            ).join("")
-            adminCreatedPasswordForEmail = finalPassword
-            adminCreatedAgentCodeForEmail = String(roleName || "")
-                .toLowerCase()
-                .includes("agent")
-                ? agentCode
-                : undefined
-            sendAdminCreatedEmail = true
-        } else if (isAgentSelfSignup) {
-            // For agent self-signup, generate OTP and send verification email (no agent code here)
-            otp = generateOTP()
-            sendSelfSignupOtpEmail = true
-        }
 
         const admin = await new AdminService({})
             .create(
                 {
-                    firstName,
-                    lastName,
+                    name,
                     email,
                     password: hashPassword(finalPassword),
                     isActive: true,
                     roleId,
                     phoneNumber,
-                    type:
-                        isAgentSelfSignup ||
-                        String(roleName || "")
-                            .toLowerCase()
-                            .includes("agent")
-                            ? "agent"
-                            : "admin",
                     meta: {
                         ...req.admin,
-                        ...(!isAgentSelfSignup &&
-                            isPrivilegedRole && { isDefaultPassword: true }), // Only for admin-created agents
                         countryCode,
-                        ...(otp && { otp }), // Store OTP for verification
-                        verified: !isAgentSelfSignup, // Agent self-signup needs verification
                     },
                     gender,
-                    agentCode,
                 },
                 transaction
             )
@@ -142,7 +68,7 @@ export const addAdmin = async (
 
         if (req.admin?.id) {
             recordAudit({
-                activity: `${req.admin.firstName} ${req.admin.lastName} added ${firstName} ${lastName} as Admin`,
+                activity: `${req.admin.name} added ${name} as Admin`,
                 adminId: String(req.admin.id),
                 meta: {
                     operator: req.admin,
@@ -154,75 +80,11 @@ export const addAdmin = async (
         // Commit the transaction if everything succeeds
         await transaction.commit()
 
-        // Run side-effect emails AFTER commit
-        try {
-            if (sendAdminCreatedEmail) {
-                const Postmark = (
-                    await import("../../common/thirdParty/emails/postmark")
-                ).default
-                const adminDataForEmail = {
-                    firstName,
-                    lastName,
-                    email,
-                    id: String(admin.id),
-                } as any
-                new Postmark().send(
-                    email,
-                    "Welcome to Ikoyi Lagoons",
-                    "Account Created - Login Credentials",
-                    newAdminCredentials(
-                        "Account Created - Login Credentials",
-                        adminCreatedPasswordForEmail,
-                        adminDataForEmail,
-                        adminCreatedAgentCodeForEmail
-                    )
-                )
-            }
-            if (sendSelfSignupOtpEmail && otp) {
-                const Postmark = (
-                    await import("../../common/thirdParty/emails/postmark")
-                ).default
-                const baseTemplate = (
-                    await import(
-                        "../../common/thirdParty/emails/templates/baseTemplate"
-                    )
-                ).default
-                const emailContent = `
-                    <p>Hello ${firstName} ${lastName},</p>
-                    <p>Welcome to Ikoyi Lagoons! Please use the following OTP to verify your email:</p>
-                    <div align="center" style="background-color:#ffffff;padding:20px;border-radius:10px;">
-                        <h2 style="margin:0;">${otp}</h2>
-                    </div>
-                    <p>This OTP will expire in 10 minutes.</p>
-                `
-                new Postmark().send(
-                    email,
-                    "Welcome to Ikoyi Lagoons",
-                    "Verify your Email",
-                    baseTemplate("Verify your Email", emailContent)
-                )
-            }
-        } catch (e) {
-            // swallow email errors so creation remains successful
-            console.warn("Post-commit email send failed:", e)
-        }
-
         return res
             .status(200)
             .json(success("Admin created successfully", admin))
     } catch (error) {
-        // Rollback the transaction if there's an error
-        try {
-            await transaction.rollback()
-        } catch {}
-        // Handle unique constraint errors gracefully
-        const err: any = error
-        if (
-            err?.name === "SequelizeUniqueConstraintError" ||
-            err?.original?.code === "23505"
-        ) {
-            return next(catchError("Admin with email/phone number exist", 400))
-        }
+        await transaction.rollback()
         next(error)
     }
 }
@@ -296,15 +158,13 @@ export const updateAdmin = async (
             updatePayload
         )
 
-        // Generate token if this is a self-update (not admin updating another admin)
         let token = null
         if (!req.admin?.id) {
             const data = {
                 id: admin.id,
-                firstName: admin.firstName,
-                lastName: admin.lastName,
+                name: admin.name,
                 email: admin.email,
-                isAdmin: true, // Agent tokens need this flag to access admin-protected routes
+                isAdmin: true,
             }
             token = await tokenize(data)
         }
@@ -347,52 +207,6 @@ export const getAdmins = async (
         admins.edges = admins.edges.map(admin =>
             new AdminService({}).getAdmin(admin)
         )
-
-        return res
-            .status(200)
-            .json(success("Admins retrieved successfully", admins))
-    } catch (error) {
-        next(error)
-    }
-}
-
-export const getAdminAsAgents = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-) => {
-    const {
-        // search = "",
-        next: nextPage = "",
-        prev = "",
-        limit = 10,
-    } = req.query
-    try {
-        let admins = await new AdminService({}).getAgentSummary(
-            limit as number,
-            prev as string,
-            nextPage as string
-        )
-
-        // @ts-ignore
-        admins.edges = admins.edges.map(admin => {
-            return {
-                id: admin.id,
-                firstName: admin.firstName,
-                lastName: admin.lastName,
-                email: admin.email,
-                phoneNumber: admin.phoneNumber,
-                agentCode: admin.agentCode,
-                role: admin.roleId,
-                roleData: admin.role,
-                roleId: admin.roleId,
-                createdAt: admin.createdAt,
-                isActive: admin.isActive,
-                noOfInvestors: admin.noOfInvestors || 0,
-                totalTransactions: admin.totalTransactions || 0,
-                totalCommission: admin.totalCommission || 0,
-            }
-        })
 
         return res
             .status(200)
@@ -474,19 +288,10 @@ export const adminLogin = async (
             throw catchError("Admin not found!", 404)
         }
 
-        let admin: any = adminEmail
-
-        if (adminPhone) admin = adminPhone
+        let admin = adminEmail || (adminPhone as IAdmin)
 
         if (!matchPassword(password, admin?.password)) {
             throw catchError("Email/Password incorrect!", 401)
-        }
-
-        // Block agent login if email not verified
-        const roleName = (admin?.role?.name || "").toLowerCase?.() || ""
-        const isAgentRole = roleName.includes("agent")
-        if (isAgentRole && admin?.meta?.verified !== true) {
-            throw catchError("Please verify your email to continue.", 403)
         }
 
         const data = new AdminService({}).getAdmin(admin)
@@ -499,8 +304,7 @@ export const adminLogin = async (
         const token = await tokenize({
             isAdmin: true,
             id: admin.id,
-            firstName: admin.firstName,
-            lastName: admin.lastName,
+            name: admin.name,
             email: admin.email,
         })
 
@@ -511,25 +315,15 @@ export const adminLogin = async (
                 isAdmin: true,
                 id: admin.id,
                 email: admin.email,
-                firstName: admin.firstName,
-                lastName: admin.lastName,
-                emailNotification: admin.emailNotification,
+                name: admin.name,
             },
         })
-
-        const isDefaultPassword = Boolean(
-            (admin as any)?.meta?.isDefaultPassword
+        return res.status(200).json(
+            success("Admin logged in successfully", data, {
+                token,
+                lastLoggedIn: adminEmail?.meta?.lastLoggedIn || new Date(),
+            })
         )
-
-        return res
-            .status(200)
-            .json(
-                success("Admin logged in successfully", data, {
-                    token,
-                    isDefaultPassword,
-                    lastLoggedIn: adminEmail?.meta?.lastLoggedIn || new Date(),
-                })
-            )
     } catch (error) {
         next(error)
     }
@@ -555,17 +349,7 @@ export const adminForgotPassword = async (
             meta: { ...admin.meta, code: hash },
         })
 
-        // await agenda.schedule(
-        //     "in 2 seconds",
-        //     queueDefinition.SEND_NOTIFICATION,
-        //     {
-        //         email,
-        //         emailBody: String(code),
-        //         notificationType: "email",
-        //         emailType: "reset-password",
-        //         emailSubject: "Reset Password",
-        //     }
-        // )
+        // send email
 
         return res.status(200).json(success("Otp sent successfully", null))
     } catch (error) {
@@ -636,10 +420,6 @@ export const changePassword = async (
 
         await new AdminService({ id: req.admin.id }).update({
             password: hashPassword(newPassword),
-            meta: {
-                ...admin.meta,
-                isDefaultPassword: false,
-            },
         })
 
         return res

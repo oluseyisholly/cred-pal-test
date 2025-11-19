@@ -38,8 +38,7 @@ class AdminService extends BaseRepository<IAdmin> {
     getAdmin(item: IAdmin) {
         return {
             id: item.id,
-            firstName: item.firstName,
-            lastName: item.lastName,
+            firstName: item.name,
             email: item.email,
             phoneNumber: item.phoneNumber,
             gender: item.gender,
@@ -51,7 +50,6 @@ class AdminService extends BaseRepository<IAdmin> {
             createdAt: item.createdAt,
             isActive: item.isActive,
             countryCode: item.meta?.countryCode || "",
-            agentCode: item.agentCode || null,
         }
     }
 

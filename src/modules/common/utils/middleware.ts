@@ -51,7 +51,6 @@ export const Authenticate = async (
                 lastName: investor.lastName,
                 email: investor.email,
                 verified: investor.verified,
-                status: investor.status,
             }
         } else {
             const admin = await new AdminService({
@@ -69,13 +68,11 @@ export const Authenticate = async (
 
             req.admin = {
                 id: admin.id,
-                firstName: admin.firstName,
-                lastName: admin.lastName,
+                name: admin.name,                
                 isAdmin: true,
                 permissions: role.permission,
                 roleName: role.name,
                 roleId: role.id,
-                agentCode: admin.agentCode
             }
         }
 

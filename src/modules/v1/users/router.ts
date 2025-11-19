@@ -21,6 +21,7 @@ import {
     validateStatusRequest,
     validateUpdateRequest,
     validateVerifyRequest,
+    verifyLoginSchema,
     verifySchema,
 } from "./validation"
 import { create, dashboard, download, fetch, get, login, remove, update, uploadProfilePhoto } from "./controller"
@@ -38,6 +39,7 @@ investorRouter.post(
     create
 )
 investorRouter.post("/login", validator.body(loginSchema), login)
+investorRouter.post("/verify-login", validator.body(verifyLoginSchema), login)
 investorRouter.get("/", Authenticate, fetch)
 investorRouter.get("/counts", Authenticate, dashboard)
 investorRouter.patch(

@@ -156,7 +156,7 @@ export const getBusinessAdmins = async (
                 if (permission?.permission?.canApprove) {
                     return {
                         id: admin.id,
-                        name: `${admin.firstName} ${admin.lastName}`,
+                        name: `${admin.name}`,
                         //@ts-ignore
                         isFederal: permission?.permission?.isFederal || false,
                         //@ts-ignore

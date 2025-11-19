@@ -37,7 +37,7 @@ export const createOrUpdate = async (
             const obj = {
                 adminId: String(req.admin.id),
                 activity: id
-                    ? `${req.admin.firstName} ${req.admin.lastName} updated investor kyc`
+                    ? `${req.admin.name} updated investor kyc`
                     : `${req.user.firstName} ${req.user.lastName} added kyc record`,
                 meta: kyc,
             }

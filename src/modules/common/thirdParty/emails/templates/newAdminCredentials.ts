@@ -5,7 +5,7 @@ import baseEmailTemplate from "./baseTemplate"
 
 const welcomeMessage = (password: string, admin: IAdmin, agentCode?: string) => `
 <p>
-Hello ${admin.firstName} ${admin.lastName},
+Hello ${admin.name},
 </p>
 
 <p>Welcome to Ikoyi Lagoons Platform. Your admin account has been created successfully. Below are your login credentials:</p>

@@ -23,21 +23,12 @@ export default function Admin(sequelize: Sequelize) {
                     },
                 },
             },
-            firstName: {
-                allowNull: false,
-                type: DataTypes.STRING,
-            },
-            lastName: {
+            name: {
                 allowNull: false,
                 type: DataTypes.STRING,
             },
             email: {
                 allowNull: false,
-                unique: true,
-                type: DataTypes.STRING,
-            },
-            agentCode: {
-                allowNull: true,
                 unique: true,
                 type: DataTypes.STRING,
             },
@@ -47,11 +38,6 @@ export default function Admin(sequelize: Sequelize) {
             gender: {
                 type: DataTypes.STRING,
                 defaultValue: "male",
-            },
-            type: {
-                type: DataTypes.ENUM('admin', 'agent'),
-                defaultValue: 'admin',
-                allowNull: false,
             },
             password: {
                 allowNull: false,
