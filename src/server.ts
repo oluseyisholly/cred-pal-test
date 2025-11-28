@@ -2,12 +2,12 @@
 
 import cors from "cors"
 import helmet from "helmet"
-import express from "express"
+import express, { RequestHandler } from "express"
 import { createServer } from "http"
 import compression from "compression"
 import fileUpload from "express-fileupload"
 
-import './modules/common/queues'
+import "./modules/common/queues"
 import routes from "./routes"
 import { errorHandler } from "./modules/common/utils/middleware"
 
@@ -22,7 +22,7 @@ const httpServer = createServer(app)
 
 // Middlewares
 app.use(helmet())
-app.use(compression())
+app.use(compression() as unknown as RequestHandler)
 
 app.use(
     cors({
@@ -42,7 +42,7 @@ app.use(
         limits: { fileSize: 50 * 1024 * 1024 },
         useTempFiles: true,
         tempFileDir: "/upload/",
-    })
+    }) as unknown as RequestHandler
 )
 
 app.use("/", routes)

@@ -12,14 +12,18 @@ import transactionRouter from "./transactions/route"
 import notificationRouter from "./notifications/router"
 
 import { Authenticate, isAdmin } from "../common/utils/middleware"
+import PickupScheduleItem from "../../database/postgres/models/pick-up-schedule-Item"
 
 const router = Router()
 
 router.use("/admins", adminRouter)
 router.use("/roles", roleRouter) // Public access for agent signup
-router.use("/kyc", Authenticate, kycRouter)
+router.use("/kyc", kycRouter)
 router.use("/transactions", transactionRouter)
+router.use("/pick-up-schedule", PickupScheduleItem)
+
 router.use("/wallets", Authenticate, walletRouter)
+
 router.use("/investors", investorRouter)
 router.use("/roles", Authenticate, isAdmin, roleRouter)
 router.use("/audit-trails", Authenticate, isAdmin, auditTrailRouter)
