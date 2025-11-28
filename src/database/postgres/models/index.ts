@@ -13,7 +13,7 @@ import KYC from "./kyc"
 import Wallet from "./wallet"
 import Notification from "./notification"
 import Settlement from "./settlement"
-import PickUpScheduleItem from "./pick-up-schedule-Item"
+import PickUpScheduleItem from "./pick-up-schedule-item"
 import PickUpSchedule from "./pick-up-schedule"
 
 const { NODE_ENV = "development" } = process.env
