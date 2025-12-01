@@ -3,23 +3,17 @@
 import { IUser } from "../../../../../types"
 import baseEmailTemplate from "./baseTemplate"
 
-const welcomeMessage = (password: string, investor: IUser) => `
+const welcomeMessage = (user: IUser) => `
 <p>
-Hello ${investor.firstName} ${investor.lastName},
+Hello ${user.firstName} ${user.lastName},
 </p>
 
-<p>Welcome to Ikoyi Lagoons Platform. We're delighted to have you as a new investor. Below is your details to login to our platform</p>
-
-<div align="center" style="background-color:#ffffff;padding:1px;border-radius:10px;">
-<p>Email: ${investor.email}</p>
-<p>Password: ${password}</p>
-</div>
+<p>Welcome to Zold Tyme Platform. We're delighted to have you as a new user. Do not hesitate to reach out to us if you've any issue</p>
 `
 
-export default function newInvestorAdmin(
+export default function newUserAdmin(
     subject: string,
-    password: string,
-    investor: IUser
+    user: IUser
 ) {
-    return baseEmailTemplate(subject, welcomeMessage(password, investor))
+    return baseEmailTemplate(subject, welcomeMessage(user))
 }

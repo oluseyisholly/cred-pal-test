@@ -5,13 +5,8 @@ import { Request } from "express"
 import { literal, Op, where } from "sequelize"
 import { randomBytes } from "node:crypto"
 import Postmark from "../../common/thirdParty/emails/postmark"
-import verifyEmail from "../../common/thirdParty/emails/templates/verifyEmail"
 import { IUser } from "../../../types"
 import newUserAdmin from "../../common/thirdParty/emails/templates/newUserDetails"
-import UserService from "./service"
-import newBlogPost from "../../common/thirdParty/emails/templates/blogPost"
-import db from "../../../database/postgres/models";
-import AdminService from "../admins/service";
 
 export const composeFilter = (req: Request) => {
     const {
@@ -37,19 +32,10 @@ export const composeFilter = (req: Request) => {
     if (city) filter.push({ [Op.iLike]: `%${String(city)}%` })
     if (country) filter.push({ [Op.iLike]: `%${String(country)}%` })
     if (UserId) filter.push({ id: { [Op.eq]: UserId } })
-    
+
     // If agent query param is provided, filter by that agent
     if (agent) {
         filter.push({ agent: { [Op.eq]: agent } })
-    }
-    // If logged-in user is an agent, automatically filter by their ID and agent code
-    else if (req.admin?.id && req.admin?.agentCode) {
-        filter.push({
-            [Op.or]: [
-                { agent: { [Op.eq]: req.admin.id } },
-                { agentCodefk: { [Op.eq]: req.admin.agentCode } }
-            ]
-        })
     }
 
     if (status)
@@ -113,90 +99,13 @@ export function generateCustomerId() {
 
 export const sendNewUserMail = (
     fromAdmin: boolean,
-    User: IUser,
-    password: string,
+    user: IUser,
     otp: string
 ) => {
-    if (fromAdmin) {
-        new Postmark().send(
-            User.email,
-            "Welcome Mail",
-            "Your details to Ikoyi Lagoons",
-            newUserAdmin("Verify Your Account", password, User)
-        )
-        return
-    }
     new Postmark().send(
-        User.email,
+        user.email,
         "Welcome Mail",
-        "Verify Your Account",
-        verifyEmail(
-            "Verify Your Account",
-            otp.toString(),
-            `${User.firstName} ${User.lastName}`
-        )
+        "Welcome to Zold Tyme",
+        newUserAdmin("Verify Your Account", user)
     )
-}
-
-export const notifyUsersOfBlogPost = async (title: string) => {
-    const Users = await new UserService({}).findAll({})
-    // const users = Users.edges.reduce((acc, curr) => , {})
-    const emails = Users.edges.map(User => User.email)
-    await new Postmark().sendBulk(emails, "Blog", title, newBlogPost(title))
-}
-
-/**
- * Look up agent by agent code for referral signup
- * @param agentCode - The agent code to look up
- * @param currentAdminId - Current admin ID (if any)
- * @returns Object with agentId, agentName, and agentCode, or null values if not found
- */
-export const lookupAgentByCode = async (agentCode: string, currentAdminId?: string) => {
-    try {
-        // If we already have an admin ID, use it
-        if (currentAdminId) {
-            const admin = await new AdminService({ id: currentAdminId }).findOne();
-            if (admin) {
-                return {
-                    agentId: currentAdminId,
-                    agentName: `${admin.firstName} ${admin.lastName}`,
-                    agentCode: admin.agentCode
-                };
-            }
-        }
-
-        // Look up agent by agent code (case-insensitive)
-        if (agentCode?.trim()) {
-            const code = agentCode.trim();
-            const agent = await db.Admin.findOne({
-                where: {
-                    agentCode: {
-                        [Op.iLike]: code
-                    }
-                },
-                attributes: ['id', 'firstName', 'lastName', 'agentCode']
-            });
-            
-            if (agent) {
-                return {
-                    agentId: agent.id,
-                    agentName: `${agent.firstName} ${agent.lastName}`,
-                    agentCode: agent.agentCode
-                };
-            }
-        }
-
-        return {
-            agentId: null,
-            agentName: null,
-            agentCode: null
-        };
-    } catch (error) {
-        console.error('Error looking up agent by code:', error);
-        return {
-            agentId: null,
-            agentName: null,
-            agentCode: null
-        };
-    }
 }

@@ -17,6 +17,7 @@ import PickUpScheduleItem from "./pick-up-schedule-item"
 import PickUpSchedule from "./pick-up-schedule"
 import pickUpDate from "./pickUpDate"
 import pickUpTime from "./pickUpTime"
+import Driver from "./driver"
 
 const { NODE_ENV = "development" } = process.env
 
@@ -47,6 +48,7 @@ const db = {
     Admin: Admin(sequelize),
     Wallet: Wallet(sequelize),
     User: User(sequelize),
+    Driver: Driver(sequelize),
     AuditTrail: AuditTrail(sequelize),
     Transaction: Transaction(sequelize),
     PickUpScheduleItem: PickUpScheduleItem(sequelize),

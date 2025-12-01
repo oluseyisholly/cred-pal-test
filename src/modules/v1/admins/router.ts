@@ -11,10 +11,6 @@ import {
     resetSchema,
     updateAdminSchema,
     validateCreateRequest,
-    verifyAdminSchema,
-    resendAdminSchema,
-    validateVerifyAdminRequest,
-    validateResendAdminRequest,
 } from "./validation"
 import {
     addAdmin,
@@ -25,7 +21,6 @@ import {
     deActivateAdmin,
     deleteAdmin,
     getAdmin,
-    getAdminAsAgents,
     getAdmins,
     updateAdmin,
 } from "./controller"
@@ -43,28 +38,19 @@ const adminRouter = Router({
 })
 
 adminRouter.post("/login", validator.body(loginSchema), adminLogin)
-adminRouter.patch(
-    "/verify",
-    validator.body(verifyAdminSchema),
-    validateVerifyAdminRequest,
-    updateAdmin
-)
-adminRouter.post(
-    "/resend-verification",
-    validator.body(resendAdminSchema),
-    validateResendAdminRequest,
-    updateAdmin
-)
+
 adminRouter.post(
     "/forgot-password",
     validator.body(emailSchema),
     adminForgotPassword
 )
+
 adminRouter.post(
     "/reset-password",
     validator.body(resetSchema),
     adminResetPassword
 )
+
 adminRouter.patch(
     "/change-password",
     Authenticate,
@@ -74,10 +60,11 @@ adminRouter.patch(
 
 adminRouter.post(
     "/",
-    validateCreateRequest,
     validator.body(addAdminSchema),
+    validateCreateRequest,
     addAdmin
 )
+
 adminRouter.get(
     "/",
     Authenticate,
@@ -85,15 +72,6 @@ adminRouter.get(
     hasPermission({ module: "Admin", feature: "canView" }),
     validator.query(paginationSchema),
     getAdmins
-)
-
-adminRouter.get(
-    "/agents",
-    Authenticate,
-    isAdmin,
-    hasPermission({ module: "Admin", feature: "canView" }),
-    validator.query(paginationSchema),
-    getAdminAsAgents
 )
 
 adminRouter.post("/deactivate/:id", Authenticate, deActivateAdmin)

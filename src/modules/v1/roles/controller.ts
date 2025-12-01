@@ -15,7 +15,6 @@ export const addRole = async (
 
         const role = await new RoleService({}).create({
             adminId: req.admin.id as string,
-            // req.admin.id as string,
             permission,
             name,
             description,
@@ -156,7 +155,7 @@ export const getBusinessAdmins = async (
                 if (permission?.permission?.canApprove) {
                     return {
                         id: admin.id,
-                        name: `${admin.firstName} ${admin.lastName}`,
+                        name: `${admin.name}`,
                         //@ts-ignore
                         isFederal: permission?.permission?.isFederal || false,
                         //@ts-ignore

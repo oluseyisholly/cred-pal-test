@@ -1,7 +1,6 @@
 /** @format */
 
-import { createHash } from "crypto"
-import { AES, enc } from "crypto-js"
+import { createCipheriv, createDecipheriv, createHash } from "crypto"
 import { compareSync, genSaltSync, hashSync } from "bcrypt"
 import { configs } from "../utils/config"
 
@@ -20,12 +19,30 @@ export const createHash215 = (value: string) => {
 }
 
 export const decryptData = (message: string) => {
-    const enMessage = AES.decrypt(message, configs.ENCRYPTIONKEY)
-    const data = enMessage.toString(enc.Utf8)
-    return data
-}
+  const decipher = createDecipheriv(
+    "aes-128-cbc",
+    Buffer.from(String(configs.ENCRYPTIONKEY)).subarray(0, 16),
+    Buffer.from(configs.ENCRYPTIONIV as string, "hex")
+  );
+  let decryptedMessage = decipher.update(Buffer.from(message, "hex"));
+ 
+  decryptedMessage = Buffer.concat([decryptedMessage, decipher.final()]);
+  return decryptedMessage.toString();
+};
 
 export const encryptData = (message: string) => {
-    const bytes = AES.encrypt(message, configs.ENCRYPTIONKEY)
-    return bytes.toString()
-}
+  let result;
+  try {
+    const cipher = createCipheriv(
+      "aes-128-cbc",
+      Buffer.from(String(configs.ENCRYPTIONKEY)).subarray(0, 16),
+      Buffer.from(configs.ENCRYPTIONIV as string, "hex")
+    );
+    let encryptedMessage = cipher.update(message);
+    encryptedMessage = Buffer.concat([encryptedMessage, cipher.final()]);
+    result = encryptedMessage.toString("hex");
+  } catch (error) {
+    result = "";
+  }
+  return result;
+};

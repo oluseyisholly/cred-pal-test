@@ -9,7 +9,7 @@ interface UserInstance extends Model<IUser>, IUser {}
 
 export default function User(sequelize: Sequelize) {
     const User = sequelize.define<UserInstance, IUser>(
-        "zold_Users",
+        "zold_users",
         {
             id: {
                 unique: true,
@@ -24,22 +24,24 @@ export default function User(sequelize: Sequelize) {
                 },
             },
             firstName: {
-                allowNull: false,
+                allowNull: true,
                 type: DataTypes.STRING,
             },
             lastName: {
-                allowNull: false,
+                allowNull: true,
                 type: DataTypes.STRING,
             },
             email: {
-                allowNull: false,
+                allowNull: true,
                 unique: true,
                 type: DataTypes.STRING,
             },
             phoneNumber: {
+                allowNull: false,
+                unique: true,
                 type: DataTypes.STRING,
             },
-            password: {
+            countryCode: {
                 allowNull: false,
                 type: DataTypes.STRING,
             },
@@ -47,45 +49,19 @@ export default function User(sequelize: Sequelize) {
                 defaultValue: true,
                 type: DataTypes.BOOLEAN,
             },
-            city: {
-                type: DataTypes.STRING,
-            },
-            country: {
-                type: DataTypes.STRING,
-            },
             verified: {
                 type: DataTypes.BOOLEAN,
             },
-            agent: {
+            lastLoginDate: {
                 allowNull: true,
-                type: DataTypes.UUID,
-            },
-            agentCodefk: {
-                allowNull: true,
-                type: DataTypes.STRING,
-                references: {
-                    model: "zold_admins", // table name
-                    key: "agentCode", // 👈 foreign key reference
-                },
-            },
-            status: {
-                type: DataTypes.STRING,
-            },
-            lastInteractionDate: {
-                allowNull: false,
                 type: DataTypes.DATE,
-                defaultValue: new Date(),
-            },
-            customerId: {
-                allowNull: true,
-                type: DataTypes.STRING,
             },
             profilePhoto: {
                 allowNull: true,
                 type: DataTypes.STRING,
             },
             meta: {
-                type: DataTypes.JSON,
+                type: DataTypes.JSONB,
             },
             createdAt: {
                 allowNull: false,
@@ -103,9 +79,7 @@ export default function User(sequelize: Sequelize) {
             paranoid: true,
             updatedAt: true,
             deletedAt: true,
-            indexes: [
-                { unique: true, fields: ["email"] },
-            ],
+            indexes: [{ unique: true, fields: ["email"] }],
         }
     ) as AssociateableModel<IUser>
 

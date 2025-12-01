@@ -61,22 +61,15 @@ interface IUser extends DefaultAttributes {
 
 interface IAdmin extends DefaultAttributes {
     roleId: string
-    firstName: string
-    lastName: string
+    name: string
     email: string
     phoneNumber: string
     gender: "male" | "female"
-    type: "admin" | "agent"
     password: string
     isActive: boolean
-    agentCode: string
     meta: Record<string, any>
-    role?: string
-    roleData?: any
-    // Calculated fields for agent summary
-    noOfInvestors?: number | string
-    totalTransactions?: number | string
-    totalCommission?: number | string
+
+    role?: IRole
 }
 
 export interface IPickUpSchedule extends DefaultAttributes {
@@ -228,17 +221,26 @@ interface IUser extends DefaultAttributes {
     lastName: string
     email: string
     phoneNumber: string
+    countryCode: string
+    isActive: boolean
+    verified: boolean
+    lastLoginDate: Date
+    profilePhoto?: string
+    meta: Record<string, any>
+}
+
+interface IDriver extends DefaultAttributes {
+    firstName: string
+    lastName: string
+    email: string
+    phoneNumber: string
+    countryCode: string
     password: string
     isActive: boolean
-    city: string
-    country: string
-    agent: string
-    status: string
     verified: boolean
-    agentCodefk: string
-    lastInteractionDate: Date
+    driverId: string;
+    lastLoginDate: Date
     profilePhoto?: string
-    customerId: string
     meta: Record<string, any>
 }
 

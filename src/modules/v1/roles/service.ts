@@ -5,8 +5,8 @@ import db from "../../../database/postgres/models"
 import BaseRepository from "../../common/repositories/BaseRepository"
 
 class RoleService extends BaseRepository<IRole> {
-    constructor({ id = "", name = "" }) {
-        super(db.Role, { id, name })
+    constructor({ id = "", name = "", adminId = "" }) {
+        super(db.Role, { id, name, adminId })
     }
 
     public async findCanApproveBusinessPlan(

@@ -38,20 +38,14 @@ class AdminService extends BaseRepository<IAdmin> {
     getAdmin(item: IAdmin) {
         return {
             id: item.id,
-            firstName: item.firstName,
-            lastName: item.lastName,
+            firstName: item.name,
             email: item.email,
             phoneNumber: item.phoneNumber,
-            gender: item.gender,
-            city: item.meta?.city || null,
-            country: item.meta?.country || null,
-            role: item.roleId,
-            roleData: item.role,    
+            gender: item.gender,    
             roleId: item.roleId,
             createdAt: item.createdAt,
             isActive: item.isActive,
             countryCode: item.meta?.countryCode || "",
-            agentCode: item.agentCode || null,
         }
     }
 
