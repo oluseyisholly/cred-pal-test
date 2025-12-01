@@ -24,19 +24,21 @@ export default function User(sequelize: Sequelize) {
                 },
             },
             firstName: {
-                allowNull: false,
+                allowNull: true,
                 type: DataTypes.STRING,
             },
             lastName: {
-                allowNull: false,
+                allowNull: true,
                 type: DataTypes.STRING,
             },
             email: {
-                allowNull: false,
+                allowNull: true,
                 unique: true,
                 type: DataTypes.STRING,
             },
             phoneNumber: {
+                allowNull: false,
+                unique: true,
                 type: DataTypes.STRING,
             },
             countryCode: {

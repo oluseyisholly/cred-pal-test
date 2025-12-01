@@ -10,13 +10,6 @@ import resetPasswordEmail from "../../common/thirdParty/emails/templates/resetPa
 import { hashPassword } from "../../common/hashings"
 
 export const createSchema = z.object({
-    firstName: z
-        .string({ required_error: "First Name is required" })
-        .min(1, "First Name cannot be empty"),
-    lastName: z
-        .string({ required_error: "Last Name is required" })
-        .min(1, "Last Name cannot be empty"),
-    email: z.string({ required_error: "Enter a valid email" }).email(),
     phoneNumber: z
         .string({required_error: "Phone Number is required"})
         .min(10, "Phone number must be at least 10 digits")
@@ -59,9 +52,10 @@ export const verifyLoginSchema = z.object({
         .min(1, "Phone Number cannot be empty"),
 })
 
-export const verifySchema = z.object({
+export const onboardingSchema = z.object({
     email: z.string({ required_error: "Enter a valid email" }).email(),
-    otp: z.string({ required_error: "OTP is required" }).min(4, "OTP cannot be empty"),
+    firstName: z.string({ required_error: "First name is required" }),
+    lastName: z.string({ required_error: "Last name is required" }),
 })
 
 export const resendSchema = z.object({
@@ -102,15 +96,11 @@ export const validateCreateRequest = async (
     _res: Response,
     next: NextFunction
 ) => {
-    const { phoneNumber, email } = req.body
+    const { phoneNumber, countryCode } = req.body
     try {
-        const [userWithEmail, userWithPhone] = await Promise.all([
-            new UserService({ email }).findOne(),
-            new UserService({ phoneNumber }).findOne(),
-        ])
+        const user = await new UserService({ phoneNumber, countryCode }).findOne();
 
-        if (userWithEmail) throw catchError("Email already in use")
-        if (userWithPhone) throw catchError("Phone Number already in use")
+        if (user) throw catchError("Email already in use")        
 
         return next()
     } catch (error) {
@@ -255,20 +245,18 @@ export const validateChangePasswordRequest = async (
     }
 }
 
-export const validateVerifyRequest = async (
+export const validateOnboardRequest = async (
     req: Request,
     _res: Response,
     next: NextFunction
 ) => {
-    const { otp, email } = req.body
     try {
-        const user = await new UserService({ email }).findOne()
+        const user = req.user;
+        console.log(user);
 
         if (!user) throw catchError("Unknown Account", 404)
-        if (String(user.meta.otp) !== otp) throw catchError("Invalid OTP", 400);
 
-        req.params.id = String(user.id)
-        req.body = { meta: { ...user.meta, otp: null }, verified: true }
+        req.params.id = String(user.id)        
         return next()
     } catch (error) {
         next(error)

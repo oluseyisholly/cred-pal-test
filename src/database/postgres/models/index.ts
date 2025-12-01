@@ -13,6 +13,7 @@ import KYC from "./kyc"
 import Wallet from "./wallet"
 import Notification from "./notification"
 import Settlement from "./settlement"
+import Driver from "./driver"
 
 const { NODE_ENV = "development" } = process.env
 
@@ -43,6 +44,7 @@ const db = {
     Admin: Admin(sequelize),
     Wallet: Wallet(sequelize),
     User: User(sequelize),
+    Driver: Driver(sequelize),
     AuditTrail: AuditTrail(sequelize),
     Transaction: Transaction(sequelize),
 }

@@ -30,10 +30,9 @@ export const addAdminSchema = z.object({
 })
 
 export const updateAdminSchema = z.object({
-    firstName: z.string().optional(),
-    lastName: z.string().optional(),
+    name: z.string().optional(),
     email: z.string().optional(),
-    role: z.string().optional(),
+    roleId: z.string().optional(),
     phoneNumber: z.string().optional(),
     isActive: z.boolean().optional(),
     gender: z.string().optional(),
@@ -111,9 +110,7 @@ export const validateCreateRequest = async (
     next: NextFunction
 ) => {
     const { phoneNumber, email, countryCode } = req.body;
-    try {
-        console.log("=== VALIDATE CREATE REQUEST ===", { phoneNumber, email, hasAdmin: !!req.admin });
-        
+    try {        
         if (!phoneNumber && !email)
             throw catchError("Phone number and email cannot be empty", 400)
         if (!email) req.body.email = `${phoneNumber}@sample.com`
@@ -128,20 +125,6 @@ export const validateCreateRequest = async (
         if (req.body.phoneNumber && !String(req.body.phoneNumber).startsWith("+")) {
             throw catchError('Phone number must start with +')
         }
-
-        try {
-            const db = (await import("../../../database/postgres/models")).default as any
-            const roleId = req.body.roleId
-            if (roleId) {
-                const role = await db.Role.findOne({ where: { id: roleId }, attributes: ['name'] })
-                const roleName = (role as any)?.get?.('name') ?? (role as any)?.dataValues?.name ?? (role as any)?.name
-                const label = String(roleName || '').toLowerCase()
-                const isPasswordOptional = label.includes('agent') || label.includes('super admin')
-                if (isPasswordOptional && (!req.body.password || String(req.body.password).length === 0)) {
-                    req.body.password = 'temp-password'
-                }
-            }
-        } catch {}
 
         return next();
     } catch (error) {

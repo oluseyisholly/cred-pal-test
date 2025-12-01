@@ -44,11 +44,13 @@ adminRouter.post(
     validator.body(emailSchema),
     adminForgotPassword
 )
+
 adminRouter.post(
     "/reset-password",
     validator.body(resetSchema),
     adminResetPassword
 )
+
 adminRouter.patch(
     "/change-password",
     Authenticate,
@@ -58,10 +60,11 @@ adminRouter.patch(
 
 adminRouter.post(
     "/",
-    validateCreateRequest,
     validator.body(addAdminSchema),
+    validateCreateRequest,
     addAdmin
 )
+
 adminRouter.get(
     "/",
     Authenticate,

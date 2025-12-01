@@ -6,7 +6,7 @@ import { cronLists } from "./cron"
 
 const boss = new PgBoss({
     connectionString: `postgresql://${configs.DB_USER}:${configs.DB_PASS}@${configs.DB_HOST}:${configs.DB_PORT}/${configs.DB_NAME}`,
-    application_name: "LLH",
+    application_name: "ZOLD",
     ssl: {
         rejectUnauthorized: false, // allows self-signed certs
     },

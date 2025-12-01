@@ -7,6 +7,7 @@ import {
     createSchema,
     loginSchema,
     notificationPreferencesSchema,
+    onboardingSchema,
     resendSchema,
     resetPasswordSchema,
     statusSchema,
@@ -15,96 +16,96 @@ import {
     validateCreateRequest,
     validateForgotPasswordRequest,
     validateNotificationPreferencesRequest,
+    validateOnboardRequest,
     validateResendRequest,
     validateResetPasswordRequest,
     validateStateRequest,
     validateStatusRequest,
     validateUpdateRequest,
-    validateVerifyRequest,
     verifyLoginSchema,
-    verifySchema,
 } from "./validation"
-import { create, dashboard, download, fetch, get, login, remove, update, uploadProfilePhoto } from "./controller"
+import { create, dashboard, download, fetch, get, login, remove, update, uploadProfilePhoto, verifyLogin } from "./controller"
 import { validator, isAdmin, Authenticate } from "../../common/utils/middleware"
 
-const investorRouter = Router({
+const userRouter = Router({
     caseSensitive: true,
     strict: true,
 })
 
-investorRouter.post(
+userRouter.post(
     "/",
     validator.body(createSchema),
     validateCreateRequest,
     create
 )
-investorRouter.post("/login", validator.body(loginSchema), login)
-investorRouter.post("/verify-login", validator.body(verifyLoginSchema), login)
-investorRouter.get("/", Authenticate, fetch)
-investorRouter.get("/counts", Authenticate, dashboard)
-investorRouter.patch(
-    "/verify",
-    validator.body(verifySchema),
-    validateVerifyRequest,
+userRouter.post("/login", validator.body(loginSchema), login)
+userRouter.post("/verify", validator.body(verifyLoginSchema), verifyLogin)
+userRouter.get("/", Authenticate, fetch)
+userRouter.get("/counts", Authenticate, dashboard)
+userRouter.patch(
+    "/onboard",
+    Authenticate,
+    validator.body(onboardingSchema),
+    validateOnboardRequest,
     update
 )
-investorRouter.post(
+userRouter.post(
     "/resend-verification",
     validator.body(resendSchema),
     validateResendRequest,
     update
 )
-investorRouter.post(
+userRouter.post(
     "/forgot-password",
     validator.body(resendSchema),
     validateForgotPasswordRequest,
     update
 )
-investorRouter.post(
+userRouter.post(
     "/reset-password",
     validator.body(resetPasswordSchema),
     validateResetPasswordRequest,
     update
 )
-investorRouter.post(
+userRouter.post(
     "/change-password",
     Authenticate,
     validator.body(changePasswordSchema),
     validateChangePasswordRequest,
     update
 )
-investorRouter.put(
+userRouter.put(
     "/",
     validator.body(updateSchema),
     validateUpdateRequest,
     update
 )
-investorRouter.delete("/:id", Authenticate, isAdmin, remove)
-investorRouter.get("/download", Authenticate, isAdmin, download)
-investorRouter.get("/:id", Authenticate, get)
-investorRouter.patch(
+userRouter.delete("/:id", Authenticate, isAdmin, remove)
+userRouter.get("/download", Authenticate, isAdmin, download)
+userRouter.get("/:id", Authenticate, get)
+userRouter.patch(
     "/change-status",
     validator.body(statusSchema),
     validateStatusRequest,
     update
 )
-investorRouter.patch(
+userRouter.patch(
     "/account-state",
     validator.body(accountSchema),
     validateStateRequest,
     update
 )
-investorRouter.patch(
+userRouter.patch(
     "/notification-preferences",
     Authenticate,
     validator.body(notificationPreferencesSchema),
     validateNotificationPreferencesRequest,
     update
 )
-investorRouter.post(
+userRouter.post(
     "/upload-profile-photo",
     Authenticate,
     uploadProfilePhoto
 )
 
-export default investorRouter
+export default userRouter

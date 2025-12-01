@@ -188,8 +188,10 @@ interface IDriver extends DefaultAttributes {
     email: string
     phoneNumber: string
     countryCode: string
+    password: string
     isActive: boolean
     verified: boolean
+    driverId: string;
     lastLoginDate: Date
     profilePhoto?: string
     meta: Record<string, any>
