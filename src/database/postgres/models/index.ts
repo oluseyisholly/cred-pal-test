@@ -15,6 +15,8 @@ import Notification from "./notification"
 import Settlement from "./settlement"
 import PickUpScheduleItem from "./pick-up-schedule-item"
 import PickUpSchedule from "./pick-up-schedule"
+import pickUpDate from "./pickUpDate"
+import pickUpTime from "./pickUpTime"
 
 const { NODE_ENV = "development" } = process.env
 
@@ -49,6 +51,8 @@ const db = {
     Transaction: Transaction(sequelize),
     PickUpScheduleItem: PickUpScheduleItem(sequelize),
     PickUpSchedule: PickUpSchedule(sequelize),
+    PickUpDate: pickUpDate(sequelize),
+    PickUpTime: pickUpTime(sequelize),
 }
 
 Object.values(db).forEach(model => {

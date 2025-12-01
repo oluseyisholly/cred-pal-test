@@ -26,6 +26,8 @@ import District from "./database/postgres/models/district"
 import Request from "twilio/lib/http/request"
 import Role from "./database/postgres/models/role"
 import PickUpSchedule from "./database/postgres/models/pick-up-schedule"
+import PickupDate from "./database/postgres/models/pickUpDate"
+import PickUpTime from "./database/postgres/models/pickUpTime"
 
 interface DefaultAttributes {
     id?: string
@@ -97,6 +99,28 @@ export interface IPickUpScheduleItem extends DefaultAttributes {
     quantity: number
     costPerItem: number // price per unit
     description?: string // optional notes
+}
+
+export interface IPickUpScheduleItem extends DefaultAttributes {
+    id: string // primary key
+    scheduleId: string // links to PickupSchedule
+    item: string
+    quantity: number
+    costPerItem: number // price per unit
+    description?: string // optional notes
+}
+
+export interface IPickUpTime {
+    id: string
+    time: string
+    isAvailable: boolean
+    pickupDateId: string
+}
+
+export interface IPickUpDate {
+    id: string
+    date: string
+    isActive: boolean
 }
 
 type PaymentTerm = {
@@ -492,6 +516,8 @@ interface DbModels {
     Role: ReturnType<typeof Role>
     PickUpScheduleItem: ReturnType<typeof PickUpScheduleItem>
     PickUpSchedule: ReturnType<typeof PickUpSchedule>
+    PickUpDate: ReturnType<typeof PickupDate>
+    PickUpTime: ReturnType<typeof PickUpTime>
 
     // Add other models as needed
 }

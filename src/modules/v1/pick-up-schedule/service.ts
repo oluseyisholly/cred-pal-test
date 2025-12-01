@@ -12,4 +12,3 @@ class PickUpSchedule extends BaseRepository<IPickUpSchedule> {
 }
 
 export default PickUpSchedule
-E

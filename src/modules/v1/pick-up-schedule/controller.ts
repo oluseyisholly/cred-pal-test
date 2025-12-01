@@ -4,6 +4,7 @@ import { Request, Response, NextFunction } from "express"
 import { catchError, success } from "../../common/utils"
 import PickUpScheduleService from "./service"
 import { composeFilter } from "./helper"
+import db from "../../../database/postgres/models"
 
 /**
  * Create a new PickUp Schedule
@@ -13,18 +14,26 @@ export const createPickUpSchedule = async (
     res: Response,
     next: NextFunction
 ) => {
+    const t = await db.sequelize.transaction()
+
     try {
         const service = new PickUpScheduleService({})
+
+        console.log("Request Body:", req.body)
         const schedule = await service.create({
             ...req.body,
             userId: req.user?.id,
             status: "pending", // default status
         })
 
+        await t.commit()
+
         return res
             .status(200)
             .json(success("Pickup schedule created successfully", schedule))
     } catch (error) {
+        await t.rollback()
+
         next(error)
     }
 }

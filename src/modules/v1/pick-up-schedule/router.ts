@@ -7,6 +7,7 @@ import {
     getAllPickUpSchedules,
     createPickUpSchedule,
     updatePickUpSchedule,
+    deletePickUpSchedule,
 } from "./controller"
 
 const pickUpscheduleRouter = Router({
@@ -25,6 +26,8 @@ pickUpscheduleRouter.patch(
     validator.body(createSchema),
     updatePickUpSchedule
 )
+
+pickUpscheduleRouter.delete("/", deletePickUpSchedule)
 pickUpscheduleRouter.get("/", getAllPickUpSchedules)
 
 export default pickUpscheduleRouter

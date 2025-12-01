@@ -14,6 +14,7 @@ import notificationRouter from "./notifications/router"
 import { Authenticate, isAdmin } from "../common/utils/middleware"
 import pickupScheduleRouter from "./pick-up-schedule/router"
 import pickupScheduleItemRouter from "./pick-up-schedule-item/router"
+import pickUpDateRouter from "./pick-up-date/router"
 
 const router = Router()
 
@@ -23,6 +24,8 @@ router.use("/kyc", kycRouter)
 router.use("/transactions", transactionRouter)
 router.use("/pick-up-schedule", pickupScheduleRouter)
 router.use("/pick-up-schedule-item", pickupScheduleItemRouter)
+
+router.use("/pick-up-date", pickUpDateRouter)
 
 router.use("/wallets", Authenticate, walletRouter)
 
