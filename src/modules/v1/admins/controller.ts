@@ -15,7 +15,7 @@ import { hashPassword, matchPassword } from "../../common/hashings"
 import { recordAudit } from "../audit-trails/controller"
 import db from "../../../database/postgres/models"
 import { composeFilter } from "./helper"
-import { IAdmin } from "../../../types"
+import RoleService from "../roles/service"
 
 export const addAdmin = async (
     req: Request,
@@ -63,6 +63,7 @@ export const addAdmin = async (
                 transaction
             )
             .catch(e => {
+                console.log(e)
                 throw catchError("Error processing request")
             })
 
@@ -96,13 +97,9 @@ export const getAdmin = async (
 ) => {
     try {
         const { id } = req.params
-        let admin = await new AdminService({ id }).findOne([
-            {
-                model: db.Role,
-                as: "role",
-                attributes: ["name"],
-                required: false,
-            },
+        let [admin, role] = await Promise.all([
+            new AdminService({ id }).findOne(),
+            new RoleService({ adminId: id }).findOne(),
         ])
         if (!admin) {
             throw catchError("Admin not found!", 404)
@@ -112,7 +109,9 @@ export const getAdmin = async (
 
         return res
             .status(200)
-            .json(success("Admin retrieved successfully", _admin))
+            .json(
+                success("Admin retrieved successfully", { admin: _admin, role })
+            )
     } catch (error) {
         next(error)
     }
@@ -125,8 +124,7 @@ export const updateAdmin = async (
 ) => {
     try {
         const {
-            firstName,
-            lastName,
+            name,
             email,
             roleId,
             isActive,
@@ -142,8 +140,7 @@ export const updateAdmin = async (
         }
 
         const updatePayload = {
-            ...(firstName && { firstName }),
-            ...(lastName && { lastName }),
+            ...(name && { name }),
             ...(email && { email }),
             ...(roleId && { roleId }),
             ...(gender && { gender }),
@@ -186,21 +183,12 @@ export const getAdmins = async (
     try {
         let admins = await new AdminService({}).findAll(
             {
-                // isActive: true,
                 ...composeFilter(req),
             },
             Number(limit),
             nextPage as string,
             prev as string,
-            undefined,
-            [
-                {
-                    model: db.Role,
-                    as: "role",
-                    attributes: ["name"],
-                    required: false,
-                },
-            ]
+            undefined
         )
 
         // @ts-ignore
@@ -273,24 +261,13 @@ export const adminLogin = async (
     try {
         const { email, password } = req.body
 
-        const adminEmail = await new AdminService({ email }).findOne([
-            {
-                model: db.Role,
-                as: "role",
-                attributes: ["name", "permission"],
-                required: false,
-            },
-        ])
-        const adminPhone = await new AdminService({
-            phoneNumber: email,
-        }).findOne()
-        if (!adminEmail && !adminPhone) {
+        const admin = await new AdminService({ email }).findOne()
+
+        if (!admin) {
             throw catchError("Admin not found!", 404)
         }
 
-        let admin = adminEmail || (adminPhone as IAdmin)
-
-        if (!matchPassword(password, admin?.password)) {
+        if (!matchPassword(password, admin.password)) {
             throw catchError("Email/Password incorrect!", 401)
         }
 
@@ -321,7 +298,6 @@ export const adminLogin = async (
         return res.status(200).json(
             success("Admin logged in successfully", data, {
                 token,
-                lastLoggedIn: adminEmail?.meta?.lastLoggedIn || new Date(),
             })
         )
     } catch (error) {

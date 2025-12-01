@@ -15,7 +15,6 @@ export const addRole = async (
 
         const role = await new RoleService({}).create({
             adminId: req.admin.id as string,
-            // req.admin.id as string,
             permission,
             name,
             description,

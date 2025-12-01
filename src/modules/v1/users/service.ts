@@ -22,6 +22,18 @@ class UserService extends BaseRepository<IUser> {
         // @ts-ignore
         return result
     }
+
+    public getUser(user: IUser) {
+        return {
+            firstName: user.firstName,
+    lastName: user.lastName,
+    email: user.email,
+    phoneNumber: user.phoneNumber,
+    countryCode: user.countryCode,
+    isActive: user.isActive,
+    verified: user.verified,
+        }
+    }
 }
 
 export default UserService

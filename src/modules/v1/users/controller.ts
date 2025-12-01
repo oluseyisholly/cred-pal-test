@@ -8,8 +8,6 @@ import {
 import UserService from "./service"
 import { recordAudit } from "../audit-trails/controller"
 import JsonToCsvUtility from "../../common/utils/json.csv"
-import Postmark from "../../common/thirdParty/emails/postmark"
-import verifyEmail from "../../common/thirdParty/emails/templates/verifyEmail"
 
 
 export const create = async (
@@ -17,31 +15,19 @@ export const create = async (
     res: Response,
     next: NextFunction
 ) => {
-    const { profileImage, countryCode } = req.body
     try {
-        const otp = generateOTP()
+        const otp = generateOTP();
 
-        const user = await new UserService({}).create({
+        const userClass = new UserService({});
+        const user = await userClass.create({
             ...req.body,
             isActive: true,
-            meta: {
-                profileImage,
-                countryCode,
+            meta: {              
                 otp,
             },
         })
 
-        if (req.admin) {
-            const obj = {
-                adminId: String(req.admin.id),
-                activity: req.admin
-                    ? `${req.admin.name} added an User; ${user.lastName} ${user.firstName}`
-                    : `${user.firstName} ${user.lastName} registered an account`,
-                meta: user,
-            }
-            await recordAudit(obj)
-        }
-        return res.status(200).json(success("User created successfully", user))
+        return res.status(200).json(success("User created successfully", userClass.getUser(user)))
     } catch (error: any) {
         next(error)
     }
@@ -65,18 +51,7 @@ export const login = async (
 
         await new UserService({ id: user.id }).update({
             meta: { ...user.meta, otp },
-        });
-
-        new Postmark().send(
-            user.email,
-            "Verify Login",
-            "Verify Login",
-            verifyEmail(
-                "Verify Login",
-                user.meta.otp.toString(),
-                `${user.firstName} ${user.lastName}`
-            )
-        )
+        });        
 
         return res.status(200).json(success("User login successfully", {}))
     } catch (error) {
@@ -99,17 +74,22 @@ export const verifyLogin = async (
 
         if (!user) throw catchError("incorrect detail", 400)
             // check for otp time
-        if (user.meta.otp !== otp) throw catchError("Invalid OTP. Please check your email", 400);
+        if (user.meta.otp !== otp) throw catchError("Invalid OTP. Please check your sms", 400);
 
         await new UserService({ id: user.id }).update({
             meta: { ...user.meta, otp: null },
+            ...(user.verified && { verified: true })
         });
         
-        const token = {
-            id: user.id
+        const payload = {
+            isAdmin: false,
+            id: user.id,
+            email: user.email,
+            phoneNumber: user.phoneNumber
         }
+        const token = await tokenize(payload);
 
-        return res.status(200).json(success("User login successfully", {}, { token }))
+        return res.status(200).json(success("User verified successfully", {}, { token }))
     } catch (error) {
         next(error)
     }

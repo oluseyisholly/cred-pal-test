@@ -1,22 +1,20 @@
 /** @format */
 
 import { Schema } from "zod"
-import * as jose from "jose"
 import { isAfter } from "date-fns"
 import { Request, Response, NextFunction } from "express"
 import { catchError } from "."
 import Logger from "../logger"
 import { decryptData } from "../hashings"
 import AdminService from "../../v1/admins/service"
-import {
-    AdminToken,
+import {    
     AppError,
     PermissionList,
     TModules,
-    UserToken,
 } from "../../../types"
 import RoleService from "../../v1/roles/service"
-import InvestorService from "../../v1/users/service"
+import UserService from "../../v1/users/service"
+import DriverService from "../../v1/drivers/service"
 
 export const Authenticate = async (
     req: Request,
@@ -24,33 +22,50 @@ export const Authenticate = async (
     next: NextFunction
 ) => {
     try {
+        console.log("I AM HERE HERE HERE")
         const tokenKey = req.get("Authorization")
         const token = tokenKey?.split(" ")[1]
-        if (!token && req.originalUrl.includes("investors")) {
-            return next()
-        }
-
         if (!token) throw catchError("No Authorization header provided", 401)
 
-        const user = jose.decodeJwt(token) as unknown as UserToken | AdminToken
+        const dcypToken = decryptData(token)
+        const user = JSON.parse(dcypToken);
 
         if (isAfter(user.exp, new Date())) {
             throw catchError("Session expired.")
         }
-
-        if (!user.isAdmin) {
-            const investor = await new InvestorService({
+        if (user?.isDriver) {
+            const driverExist = await new DriverService({
                 id: user.id,
                 isActive: true,
             }).findOne()
 
-            if (!investor) throw catchError("You're not authorized!", 400)
+            if (!driverExist) throw catchError("You're not authorized!", 400)
+            if (!driverExist.isActive) throw catchError("You're not authorized!", 400)
+            
             req.user = {
-                id: investor.id,
-                firstName: investor.firstName,
-                lastName: investor.lastName,
-                email: investor.email,
-                verified: investor.verified,
+                id: driverExist.id,
+                firstName: driverExist.firstName,
+                lastName: driverExist.lastName,
+                email: driverExist.email,
+                isActive: driverExist.isActive,
+            }
+        } else if (!user.isAdmin) {
+            const userExist = await new UserService({
+                id: user.id,
+                isActive: true,
+            }).findOne()
+
+            if (!userExist) throw catchError("You're not authorized!", 400)
+            if (!userExist.isActive) throw catchError("You're not authorized!", 400)
+            if (!userExist.verified) throw catchError("You're not authorized!", 400)
+                console.log(userExist)
+            
+            req.user = {
+                id: userExist.id,
+                firstName: userExist.firstName,
+                lastName: userExist.lastName,
+                email: userExist.email,
+                verified: userExist.verified,
             }
         } else {
             const admin = await new AdminService({
@@ -167,13 +182,11 @@ export const hasPermission = ({
     return (req: Request, _res: Response, next: NextFunction) => {
         try {
             let permissions = null
-
             
             if (req.user) {
                 //permissions = req.user.permissions
             } else if (req.admin) {
                 permissions = req.admin.permissions
-                // console.log("Admin permissions:", JSON.stringify(permissions, null, 2));
             } else {
                 throw catchError("You are not permitted!")
             }
