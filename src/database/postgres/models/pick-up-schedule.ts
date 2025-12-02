@@ -4,6 +4,7 @@ import { Model, DataTypes, Sequelize } from "sequelize"
 import { makePaginate } from "sequelize-cursor-pagination"
 
 import { AssociateableModel, IPickUpSchedule } from "../../../types"
+import { ScheduleStatus } from "../../../enums"
 
 interface IPickUpScheduleInstance
     extends Model<IPickUpSchedule>,
@@ -32,6 +33,13 @@ export default function PickUpSchedule(sequelize: Sequelize) {
                 onUpdate: "NO ACTION",
                 onDelete: "CASCADE",
             },
+            driverId: {
+                allowNull: true,
+                type: DataTypes.UUID,
+                references: { model: "zold_drivers", key: "id" },
+                onUpdate: "NO ACTION",
+                onDelete: "CASCADE",
+            },
             pickUpDate: {
                 allowNull: false,
                 type: DataTypes.DATE,
@@ -44,10 +52,34 @@ export default function PickUpSchedule(sequelize: Sequelize) {
                 allowNull: false,
                 type: DataTypes.STRING,
             },
+
+            pickUpCode: {
+                allowNull: false,
+                type: DataTypes.STRING,
+            },
+
+            /** ⬇️ Added latitude & longitude */
+            latitude: {
+                allowNull: true,
+                type: DataTypes.DOUBLE,
+                validate: {
+                    min: -90,
+                    max: 90,
+                },
+            },
+            longitude: {
+                allowNull: true,
+                type: DataTypes.DOUBLE,
+                validate: {
+                    min: -180,
+                    max: 180,
+                },
+            },
+
             status: {
                 allowNull: false,
-                type: DataTypes.ENUM("pending", "completed", "canceled"),
-                defaultValue: "pending",
+                type: DataTypes.ENUM(...Object.values(ScheduleStatus)),
+                defaultValue: "request",
             },
 
             createdAt: {
@@ -70,19 +102,19 @@ export default function PickUpSchedule(sequelize: Sequelize) {
         }
     ) as AssociateableModel<IPickUpSchedule>
 
+    PickUpSchedule.associate = models => {
+        PickUpSchedule.belongsTo(models.User, {
+            foreignKey: "userId",
+            as: "user",
+        })
+
+        PickUpSchedule.hasMany(models.PickUpScheduleItem, {
+            foreignKey: "scheduleId",
+            as: "pickUpScheduleItems",
+        })
+    }
+
     PickUpSchedule.paginate = makePaginate(PickUpSchedule)
-
-    // PickUpSchedule.associate = models => {
-    //     PickUpSchedule.belongsTo(models.Investor, {
-    //         foreignKey: "userId",
-    //         as: "user",
-    //     })
-
-    //     PickUpSchedule.hasMany(models.PickUpScheduleItem, {
-    //         foreignKey: "scheduleId",
-    //         as: "items",
-    //     })
-    // }
 
     return PickUpSchedule
 }

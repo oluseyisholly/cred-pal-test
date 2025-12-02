@@ -2,7 +2,6 @@
 
 import { Request, Response, NextFunction } from "express"
 import { catchError, success } from "../../common/utils"
-import { recordAudit } from "../audit-trails/controller"
 import InvestorService from "../users/service"
 import Alat from "../../common/thirdParty/alat"
 import { issueWallet } from "../wallets/helper"
@@ -33,16 +32,6 @@ export const createOrUpdate = async (
             })
         }
 
-        if (req.admin?.id) {
-            const obj = {
-                adminId: String(req.admin.id),
-                activity: id
-                    ? `${req.admin.firstName} ${req.admin.lastName} updated investor kyc`
-                    : `${req.user.firstName} ${req.user.lastName} added kyc record`,
-                meta: kyc,
-            }
-            await recordAudit(obj)
-        }
         return res.status(200).json(success("KYC created successfully", kyc))
     } catch (error) {
         next(error)
@@ -103,7 +92,7 @@ export const confirmBVNOTP = async (
             new InvestorService({ id: String(req.user.id) }).findOne(),
         ])
         if (!kyc) throw catchError("KYC is yet to be filled", 400)
-        if (!investor) throw catchError("Something went wrong");
+        if (!investor) throw catchError("Something went wrong")
 
         const alat = await new Alat()
             .validateWallet(kyc.meta.initialAlat.id, otp)

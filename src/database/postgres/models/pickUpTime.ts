@@ -2,6 +2,7 @@
 
 import { Model, DataTypes, Sequelize } from "sequelize"
 import { AssociateableModel, IPickUpTime } from "../../../types"
+import { makePaginate } from "sequelize-cursor-pagination"
 
 interface IPickUpTimeInstance extends Model<IPickUpTime>, IPickUpTime {}
 
@@ -34,8 +35,20 @@ export default function PickUpTime(sequelize: Sequelize) {
                 defaultValue: true,
             },
 
-            
-           
+            createdAt: {
+                type: DataTypes.DATE,
+                allowNull: false,
+            },
+
+            updatedAt: {
+                type: DataTypes.DATE,
+                allowNull: false,
+            },
+
+            deletedAt: {
+                type: DataTypes.DATE,
+                allowNull: true,
+            },
         },
         {
             paranoid: true,
@@ -51,6 +64,8 @@ export default function PickUpTime(sequelize: Sequelize) {
             as: "date",
         })
     }
+
+    PickUpTime.paginate = makePaginate(PickUpTime)
 
     return PickUpTime
 }

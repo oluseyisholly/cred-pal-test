@@ -4,7 +4,7 @@ import { Request } from "express"
 import { Op } from "sequelize"
 import PickUpTimeService from "../pick-up-time/service"
 import { catchError } from "../../common/utils"
-import { IPickUpTime } from "../../../types"
+import { IPickUpDate, IPickUpTime } from "../../../types"
 
 export const composeFilter = (req: Request) => {
     const { firstName, lastName, email, city, country } = req.query
@@ -20,22 +20,23 @@ export const composeFilter = (req: Request) => {
 }
 
 export async function createPickUpTimesForDate(
-    items: IPickUpTime[],
-    existingDate: any
+    items: string[],
+    existingDate: IPickUpDate
 ) {
     // Attach pickupDateId to each item
-    const _items: IPickUpTime[] = items.map(item => ({
-        ...item,
+
+    console.log("items", items, existingDate.id)
+
+    const _items: Partial<IPickUpTime>[] = items.map(time => ({
+        time,
         pickupDateId: existingDate?.id,
     }))
 
     // Sequential insertion with duplicate checking
     for (const item of _items) {
         // Check if the time already exists
-        const existing = await new PickUpTimeService({
-            time: item.time,
-            pickupDateId: existingDate?.id,
-        }).findOne()
+       
+        const existing = await new PickUpTimeService(item).findOne()
 
         if (existing) {
             throw catchError(`Duplicate pickup time found: ${item.time}`, 400)
@@ -43,7 +44,9 @@ export async function createPickUpTimesForDate(
 
         // Insert the new pickup time
         try {
-            await new PickUpTimeService({}).create(item)
+            await new PickUpTimeService({}).create({
+                ...item,
+            } as IPickUpTime)
         } catch (e) {
             console.error(e)
             throw catchError("Error processing request", 500)

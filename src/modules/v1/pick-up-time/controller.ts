@@ -72,7 +72,7 @@ export const getAllPickUpTimes = async (
 ) => {
     const { next: nextPage = "", prev = "", limit = 10 } = req.query
 
-    console.log("Filters:", req.query)
+    // console.log("Filters:", req.query)
 
     try {
         let Times = await new PickUpTimeService({}).findAll(

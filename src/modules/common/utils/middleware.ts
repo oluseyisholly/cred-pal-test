@@ -257,7 +257,7 @@ export class validator {
                 } else {
                     message = issues.message
                 }
-                throw catchError(message, 402)
+                throw catchError(message, 400)
             }
         }
     }
@@ -277,7 +277,7 @@ export class validator {
                 } else {
                     message = issues.message
                 }
-                throw catchError(message, 402)
+                throw catchError(message, 400)
             }
         }
     }
@@ -297,7 +297,7 @@ export class validator {
                 } else {
                     message = issues.message
                 }
-                throw catchError(message, 402)
+                throw catchError(message, 400)
             }
         }
     }

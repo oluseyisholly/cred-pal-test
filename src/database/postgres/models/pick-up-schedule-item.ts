@@ -53,7 +53,7 @@ export default function PickUpScheduleItem(sequelize: Sequelize) {
                 },
             },
 
-            costPerItem: {
+            creditPerItem: {
                 type: DataTypes.DECIMAL(10, 2),
                 allowNull: false,
                 validate: {
@@ -91,12 +91,12 @@ export default function PickUpScheduleItem(sequelize: Sequelize) {
 
     PickUpScheduleItem.paginate = makePaginate(PickUpScheduleItem)
 
-    // PickUpScheduleItem.associate = models => {
-    //     PickUpScheduleItem.belongsTo(models.PickUpSchedule, {
-    //         foreignKey: "scheduleId",
-    //         as: "schedule",
-    //     })
-    // }
+    PickUpScheduleItem.associate = models => {
+        PickUpScheduleItem.belongsTo(models.PickUpSchedule, {
+            foreignKey: "scheduleId",
+            as: "pickUpSchedule",
+        })
+    }
 
     return PickUpScheduleItem
 }

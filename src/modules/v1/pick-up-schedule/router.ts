@@ -1,13 +1,20 @@
 /** @format */
 
 import { Router } from "express"
-import { validator } from "../../common/utils/middleware"
-import { createSchema } from "./validation"
+import { Authenticate, validator } from "../../common/utils/middleware"
+import {
+    assignPickUpScheduleSchema,
+    createSchema,
+    GetPickUpSchedulequery,
+} from "./validation"
 import {
     getAllPickUpSchedules,
     createPickUpSchedule,
-    updatePickUpSchedule,
     deletePickUpSchedule,
+    assignPickUpSchedule,
+    getUserPickUpSchedules,
+    getDriverPickUpSchedules,
+    completePickUpSchedule,
 } from "./controller"
 
 const pickUpscheduleRouter = Router({
@@ -20,14 +27,30 @@ pickUpscheduleRouter.post(
     validator.body(createSchema),
     createPickUpSchedule
 )
-
-pickUpscheduleRouter.patch(
-    "/",
-    validator.body(createSchema),
-    updatePickUpSchedule
+pickUpscheduleRouter.post(
+    "/assign-driver",
+    validator.body(assignPickUpScheduleSchema),
+    assignPickUpSchedule
 )
 
-pickUpscheduleRouter.delete("/", deletePickUpSchedule)
+pickUpscheduleRouter.post("/complete", completePickUpSchedule)
+
+pickUpscheduleRouter.delete("/", Authenticate, deletePickUpSchedule)
+
 pickUpscheduleRouter.get("/", getAllPickUpSchedules)
+
+pickUpscheduleRouter.get(
+    "/driver",
+    Authenticate,
+    validator.query(GetPickUpSchedulequery),
+    getDriverPickUpSchedules
+)
+
+pickUpscheduleRouter.get(
+    "/user",
+    Authenticate,
+    validator.query(GetPickUpSchedulequery),
+    getUserPickUpSchedules
+)
 
 export default pickUpscheduleRouter

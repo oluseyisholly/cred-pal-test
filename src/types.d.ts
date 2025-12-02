@@ -28,6 +28,8 @@ import Role from "./database/postgres/models/role"
 import PickUpSchedule from "./database/postgres/models/pick-up-schedule"
 import PickupDate from "./database/postgres/models/pickUpDate"
 import PickUpTime from "./database/postgres/models/pickUpTime"
+import { ScheduleStatus } from "./enums"
+import User from "./database/postgres/models/user"
 
 interface DefaultAttributes {
     id?: string
@@ -82,7 +84,10 @@ export interface IPickUpSchedule extends DefaultAttributes {
     pickUpTime: string // scheduled start time e.g., "15:00"
     address: string // pickup location
 
-    status: "pending" | "assigned" | "en_route" | "completed" | "canceled"
+    status: ScheduleStatus
+    latitude: number
+    longitude: number
+    pickUpCode: string
 }
 
 export interface IPickUpScheduleItem extends DefaultAttributes {
@@ -90,27 +95,18 @@ export interface IPickUpScheduleItem extends DefaultAttributes {
     scheduleId: string // links to PickupSchedule
     item: string
     quantity: number
-    costPerItem: number // price per unit
+    creditPerItem: number // price per unit
     description?: string // optional notes
 }
 
-export interface IPickUpScheduleItem extends DefaultAttributes {
-    id: string // primary key
-    scheduleId: string // links to PickupSchedule
-    item: string
-    quantity: number
-    costPerItem: number // price per unit
-    description?: string // optional notes
-}
-
-export interface IPickUpTime {
+export interface IPickUpTime extends DefaultAttributes {
     id: string
     time: string
     isAvailable: boolean
     pickupDateId: string
 }
 
-export interface IPickUpDate {
+export interface IPickUpDate extends DefaultAttributes {
     id: string
     date: string
     isActive: boolean
@@ -238,7 +234,7 @@ interface IDriver extends DefaultAttributes {
     password: string
     isActive: boolean
     verified: boolean
-    driverId: string;
+    driverId: string
     lastLoginDate: Date
     profilePhoto?: string
     meta: Record<string, any>
@@ -509,7 +505,7 @@ type TPermissionToken = {
 interface DbModels {
     Plot: ReturnType<typeof Plot>
     Transaction: ReturnType<typeof Transaction>
-    Investor: ReturnType<typeof Investor>
+    User: ReturnType<typeof User>
     Offer: ReturnType<typeof Offer>
     Admin: ReturnType<typeof Admin>
     SubDistrict: ReturnType<typeof SubDistrict>
