@@ -68,7 +68,9 @@ export default function KYC(sequelize: Sequelize) {
             paranoid: true,
             updatedAt: true,
             deletedAt: true,
-            indexes: [{ unique: true, fields: ["id", "investor", "bvn", "nin"] }],
+            indexes: [
+                { unique: true, fields: ["id", "investor", "bvn", "nin"] },
+            ],
         }
     )
 

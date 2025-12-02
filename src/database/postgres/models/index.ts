@@ -13,6 +13,10 @@ import KYC from "./kyc"
 import Wallet from "./wallet"
 import Notification from "./notification"
 import Settlement from "./settlement"
+import PickUpScheduleItem from "./pick-up-schedule-item"
+import PickUpSchedule from "./pick-up-schedule"
+import pickUpDate from "./pickUpDate"
+import pickUpTime from "./pickUpTime"
 import Driver from "./driver"
 
 const { NODE_ENV = "development" } = process.env
@@ -37,7 +41,7 @@ if (config.use_env_variable) {
 const db = {
     sequelize,
     Sequelize,
-    Kyc: KYC(sequelize),   
+    Kyc: KYC(sequelize),
     Role: Role(sequelize),
     Notification: Notification(sequelize),
     Settlement: Settlement(sequelize),
@@ -47,6 +51,10 @@ const db = {
     Driver: Driver(sequelize),
     AuditTrail: AuditTrail(sequelize),
     Transaction: Transaction(sequelize),
+    PickUpScheduleItem: PickUpScheduleItem(sequelize),
+    PickUpSchedule: PickUpSchedule(sequelize),
+    PickUpDate: pickUpDate(sequelize),
+    PickUpTime: pickUpTime(sequelize),
 }
 
 Object.values(db).forEach(model => {

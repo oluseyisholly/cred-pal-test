@@ -25,6 +25,11 @@ import SubDistrict from "./database/postgres/models/sub-district"
 import District from "./database/postgres/models/district"
 import Request from "twilio/lib/http/request"
 import Role from "./database/postgres/models/role"
+import PickUpSchedule from "./database/postgres/models/pick-up-schedule"
+import PickupDate from "./database/postgres/models/pickUpDate"
+import PickUpTime from "./database/postgres/models/pickUpTime"
+import { ScheduleStatus } from "./enums"
+import User from "./database/postgres/models/user"
 
 interface DefaultAttributes {
     id?: string
@@ -67,6 +72,44 @@ interface IAdmin extends DefaultAttributes {
     meta: Record<string, any>
 
     role?: IRole
+}
+
+export interface IPickUpSchedule extends DefaultAttributes {
+    id: string // primary key
+    userId: string // the user/customer who requested pickup
+    adminId?: string // assigned admin (optional if assigned later)
+    driverId?: string // assigned driver (optional until assignment)
+
+    pickUpDate: Date // scheduled date
+    pickUpTime: string // scheduled start time e.g., "15:00"
+    address: string // pickup location
+
+    status: ScheduleStatus
+    latitude: number
+    longitude: number
+    pickUpCode: string
+}
+
+export interface IPickUpScheduleItem extends DefaultAttributes {
+    id: string // primary key
+    scheduleId: string // links to PickupSchedule
+    item: string
+    quantity: number
+    creditPerItem: number // price per unit
+    description?: string // optional notes
+}
+
+export interface IPickUpTime extends DefaultAttributes {
+    id: string
+    time: string
+    isAvailable: boolean
+    pickupDateId: string
+}
+
+export interface IPickUpDate extends DefaultAttributes {
+    id: string
+    date: string
+    isActive: boolean
 }
 
 type PaymentTerm = {
@@ -191,7 +234,7 @@ interface IDriver extends DefaultAttributes {
     password: string
     isActive: boolean
     verified: boolean
-    driverId: string;
+    driverId: string
     lastLoginDate: Date
     profilePhoto?: string
     meta: Record<string, any>
@@ -462,13 +505,17 @@ type TPermissionToken = {
 interface DbModels {
     Plot: ReturnType<typeof Plot>
     Transaction: ReturnType<typeof Transaction>
-    Investor: ReturnType<typeof Investor>
+    User: ReturnType<typeof User>
     Offer: ReturnType<typeof Offer>
     Admin: ReturnType<typeof Admin>
     SubDistrict: ReturnType<typeof SubDistrict>
     District: ReturnType<typeof District>
     Request: ReturnType<typeof Request>
     Role: ReturnType<typeof Role>
+    PickUpScheduleItem: ReturnType<typeof PickUpScheduleItem>
+    PickUpSchedule: ReturnType<typeof PickUpSchedule>
+    PickUpDate: ReturnType<typeof PickupDate>
+    PickUpTime: ReturnType<typeof PickUpTime>
 
     // Add other models as needed
 }
