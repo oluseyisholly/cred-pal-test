@@ -26,15 +26,7 @@ export const updateSchema = z.object({
         .string({ required_error: "lastName is required" })
         .min(1, "lastName cannot be empty"),
     email: z.string({ required_error: "Enter a valid email" }).email(),
-    phoneNumber: z.string().optional(),
-    city: z.string().optional(),
-    country: z.string().optional(),
-    company: z.object({
-        name: z.string().optional(),
-        rcNumber: z.string(),
-        email: z.string(),
-        address: z.string()
-    }).optional()
+    phoneNumber: z.string().optional(),    
 })
 
 export const loginSchema = z.object({
