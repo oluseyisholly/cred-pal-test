@@ -94,7 +94,14 @@ export const getAllPickUpDates = async (
             nextPage as string,
             prev as string,
             undefined,
-            
+            [
+                {
+                    model: db.PickUpTime,
+                    as: "pickUpTimes",
+                    attributes: ["time", "isAvailable"],
+                    required: false,
+                },
+            ]
         )
 
         return res
@@ -111,7 +118,6 @@ export const getAllPickUpTimeByPickUpDateId = async (
     next: NextFunction
 ) => {
     const { next: nextPage = "", prev = "", limit = 10 } = req.query
-
 
     try {
         const date = await new PickUpDateService({

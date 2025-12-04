@@ -53,7 +53,7 @@ export default function PickupDate(sequelize: Sequelize) {
     PickupDate.associate = models => {
         PickupDate.hasMany(models.PickUpTime, {
             foreignKey: "pickupDateId",
-            as: "times",
+            as: "pickUpTimes",
         })
     }
 
