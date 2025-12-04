@@ -8,6 +8,7 @@ import db from "../../../database/postgres/models"
 import { ScheduleStatus } from "../../../enums"
 import { IPickUpSchedule, IPickUpScheduleItem } from "../../../types"
 import { generateSimpleCode } from "../../common/utils/helpers"
+import PickUpScheduleItemService from "../pick-up-schedule-item/service"
 
 /**
  * Create a new PickUp Schedule
@@ -25,7 +26,7 @@ export const createPickUpSchedule = async (
         const schedule = await new PickUpScheduleService({})
             .create({
                 ...rest,
-                userId: "5fb9ad7f-ff20-40bc-b995-f9c65ab86d48", //req.user?.id,
+                userId: req.user?.id,
 
                 pickUpCode: generateSimpleCode(8),
             } as IPickUpSchedule)
@@ -209,15 +210,69 @@ export const getPickUpSchedules = async (
                 {
                     model: db.PickUpScheduleItem,
                     as: "pickUpScheduleItems",
-                    attributes: ["creditPerItem", "item", "quantity"],
+                    attributes: [
+                        "creditPerItem",
+                        "item",
+                        "quantity",
+                        [
+                            db.sequelize.literal(
+                                `"pickUpScheduleItems"."quantity" * "pickUpScheduleItems"."creditPerItem"`
+                            ),
+                            "totalCredit",
+                        ],
+                    ],
                     required: false,
                 },
-            ]
+            ],
+            {
+                include: [
+                    [
+                        db.sequelize.literal(`(
+                    SELECT SUM("quantity" * "creditPerItem")
+                    FROM "zold_pickup_schedule_items"
+                    WHERE "zold_pickup_schedule_items"."scheduleId" = "zold_pickup_schedules"."id"
+                )`),
+                        "grandTotalCredit",
+                    ],
+                ],
+            }
         )
 
         return res
             .status(200)
             .json(success("Pickup schedules fetched successfully", schedules))
+    } catch (error) {
+        next(error)
+    }
+}
+export const getPickUpSchedulesItemsByPickUpscheduleId = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    const { next: nextPage = "", prev = "", limit = 10 } = req.query
+    const { id } = req.params
+
+    try {
+        let scheduleItems = await new PickUpScheduleItemService({}).findAll(
+            {
+                ...composeFilter(req),
+                ...(id && { scheduleId: id }),
+            },
+            Number(limit),
+            nextPage as string,
+            prev as string,
+            undefined
+        )
+
+        return res
+            .status(200)
+            .json(
+                success(
+                    "Pickup schedule Items fetched successfully",
+                    scheduleItems
+                )
+            )
     } catch (error) {
         next(error)
     }
