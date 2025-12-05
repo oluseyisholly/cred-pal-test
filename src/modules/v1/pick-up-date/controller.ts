@@ -93,7 +93,8 @@ export const getAllPickUpDates = async (
             Number(limit),
             nextPage as string,
             prev as string,
-            undefined
+            undefined,
+            
         )
 
         return res
@@ -111,7 +112,6 @@ export const getAllPickUpTimeByPickUpDateId = async (
 ) => {
     const { next: nextPage = "", prev = "", limit = 10 } = req.query
 
-    console.log("req.params.pickupDate", req.params.pickupDate)
 
     try {
         const date = await new PickUpDateService({

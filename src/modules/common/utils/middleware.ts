@@ -7,11 +7,7 @@ import { catchError } from "."
 import Logger from "../logger"
 import { decryptData } from "../hashings"
 import AdminService from "../../v1/admins/service"
-import {    
-    AppError,
-    PermissionList,
-    TModules,
-} from "../../../types"
+import { AppError, PermissionList, TModules } from "../../../types"
 import RoleService from "../../v1/roles/service"
 import UserService from "../../v1/users/service"
 import DriverService from "../../v1/drivers/service"
@@ -28,7 +24,7 @@ export const Authenticate = async (
         if (!token) throw catchError("No Authorization header provided", 401)
 
         const dcypToken = decryptData(token)
-        const user = JSON.parse(dcypToken);
+        const user = JSON.parse(dcypToken)
 
         if (isAfter(user.exp, new Date())) {
             throw catchError("Session expired.")
@@ -40,8 +36,9 @@ export const Authenticate = async (
             }).findOne()
 
             if (!driverExist) throw catchError("You're not authorized!", 400)
-            if (!driverExist.isActive) throw catchError("You're not authorized!", 400)
-            
+            if (!driverExist.isActive)
+                throw catchError("You're not authorized!", 400)
+
             req.user = {
                 id: driverExist.id,
                 firstName: driverExist.firstName,
@@ -56,10 +53,12 @@ export const Authenticate = async (
             }).findOne()
 
             if (!userExist) throw catchError("You're not authorized!", 400)
-            if (!userExist.isActive) throw catchError("You're not authorized!", 400)
-            if (!userExist.verified) throw catchError("You're not authorized!", 400)
-                console.log(userExist)
-            
+            if (!userExist.isActive)
+                throw catchError("You're not authorized!", 400)
+            if (!userExist.verified)
+                throw catchError("You're not authorized!", 400)
+            console.log(userExist)
+
             req.user = {
                 id: userExist.id,
                 firstName: userExist.firstName,
@@ -72,7 +71,7 @@ export const Authenticate = async (
                 id: user.id,
                 isActive: true,
             }).findOne()
-                        
+
             if (!admin) throw catchError("You're not authorized!", 400)
             const role = await new RoleService({ id: admin.roleId }).findOne()
             if (!role)
@@ -83,7 +82,7 @@ export const Authenticate = async (
 
             req.admin = {
                 id: admin.id,
-                name: admin.name,                
+                name: admin.name,
                 isAdmin: true,
                 permissions: role.permission,
                 roleName: role.name,
@@ -182,7 +181,7 @@ export const hasPermission = ({
     return (req: Request, _res: Response, next: NextFunction) => {
         try {
             let permissions = null
-            
+
             if (req.user) {
                 //permissions = req.user.permissions
             } else if (req.admin) {
@@ -191,10 +190,8 @@ export const hasPermission = ({
                 throw catchError("You are not permitted!")
             }
 
-
-
             const modulePermissions = permissions?.find(
-                item => item.module === module,
+                item => item.module === module
             )
 
             if (!modulePermissions) {
