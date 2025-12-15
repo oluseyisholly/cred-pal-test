@@ -3,7 +3,12 @@
 import { Request, Response, NextFunction } from "express"
 import { catchError, success } from "../../common/utils"
 import PickUpScheduleService from "./service"
-import { composeFilter, createScheduleItems } from "./helper"
+import {
+    composeFilter,
+    createScheduleItems,
+    groupStatement,
+    includeStatement,
+} from "./helper"
 import db from "../../../database/postgres/models"
 import { ScheduleStatus } from "../../../enums"
 import { IPickUpSchedule, IPickUpScheduleItem } from "../../../types"
@@ -22,6 +27,8 @@ export const createPickUpSchedule = async (
 
     try {
         const { items, ...rest } = req.body
+
+        console.log(req.user?.id)
 
         const schedule = await new PickUpScheduleService({})
             .create({
@@ -87,7 +94,6 @@ export const assignPickUpSchedule = async (
         const service = new PickUpScheduleService({ id })
         const updatedSchedule = await service.update({
             ...req.body,
-            status: ScheduleStatus.Ongoing,
         })
 
         return res
@@ -103,12 +109,50 @@ export const assignPickUpSchedule = async (
     }
 }
 
+export const acceptPickUpSchedule = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    const { id } = req.params
+
+    const { id: driverId } = req.user
+
+    const pickUp = await new PickUpScheduleService({ id }).findOne()
+
+    if (
+        !pickUp ||
+        pickUp.driverId !== driverId ||
+        pickUp.status != ScheduleStatus.Ongoing
+    ) {
+        throw catchError("invalid request", 422)
+    }
+    try {
+        const service = new PickUpScheduleService({ id })
+        const updatedSchedule = await service.update({
+            status: ScheduleStatus.Ongoing,
+        })
+
+        return res
+            .status(200)
+            .json(
+                success(
+                    "Pickup schedule accepted successfully",
+                    updatedSchedule
+                )
+            )
+    } catch (error) {
+        next(error)
+    }
+}
+
 export const completePickUpSchedule = async (
     req: Request,
     res: Response,
     next: NextFunction
 ) => {
     const { id } = req.params
+
     try {
         const service = new PickUpScheduleService({ id })
         const updatedSchedule = await service.update({
@@ -161,7 +205,11 @@ export const getPickUpSchedule = async (
     const { id } = req.params
     try {
         const service = new PickUpScheduleService({ id })
-        const schedule = await service.findOne()
+        const schedule = await service.findOne(
+            includeStatement as any,
+            undefined,
+            groupStatement as any
+        )
 
         if (!schedule) throw catchError("Pickup schedule not found", 404)
 
@@ -186,8 +234,6 @@ export const getPickUpSchedules = async (
 ) => {
     const { next: nextPage = "", prev = "", limit = 10 } = req.query
 
-    console.log("Filters:", req.query)
-
     try {
         let schedules = await new PickUpScheduleService({}).findAll(
             {
@@ -200,42 +246,8 @@ export const getPickUpSchedules = async (
             nextPage as string,
             prev as string,
             undefined,
-            [
-                {
-                    model: db.User,
-                    as: "user",
-                    attributes: ["firstName", "lastName"],
-                    required: false,
-                },
-                {
-                    model: db.PickUpScheduleItem,
-                    as: "pickUpScheduleItems",
-                    attributes: [
-                        "creditPerItem",
-                        "item",
-                        "quantity",
-                        [
-                            db.sequelize.literal(
-                                `"pickUpScheduleItems"."quantity" * "pickUpScheduleItems"."creditPerItem"`
-                            ),
-                            "totalCredit",
-                        ],
-                    ],
-                    required: false,
-                },
-            ],
-            {
-                include: [
-                    [
-                        db.sequelize.literal(`(
-                    SELECT SUM("quantity" * "creditPerItem")
-                    FROM "zold_pickup_schedule_items"
-                    WHERE "zold_pickup_schedule_items"."scheduleId" = "zold_pickup_schedules"."id"
-                )`),
-                        "grandTotalCredit",
-                    ],
-                ],
-            }
+            includeStatement as any,
+            groupStatement as any
         )
 
         return res
@@ -245,6 +257,25 @@ export const getPickUpSchedules = async (
         next(error)
     }
 }
+
+export const countPickUpSchedules = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    try {
+        let total = await new PickUpScheduleService({}).count()
+
+        return res.status(200).json(
+            success("Pickup schedules counted successfully", {
+                total,
+            })
+        )
+    } catch (error) {
+        next(error)
+    }
+}
+
 export const getPickUpSchedulesItemsByPickUpscheduleId = async (
     req: Request,
     res: Response,

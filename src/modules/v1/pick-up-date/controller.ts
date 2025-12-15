@@ -1,7 +1,7 @@
 /** @format */
 
 import { Request, Response, NextFunction } from "express"
-import { catchError, success } from "../../common/utils"
+import { catchError, emptyPagination, success } from "../../common/utils"
 import PickUpDateService from "./service"
 import { composeFilter, createPickUpTimesForDate } from "./helper"
 import db from "../../../database/postgres/models"
@@ -125,20 +125,29 @@ export const getAllPickUpTimeByPickUpDateId = async (
         }).findOne()
         // const date = await service.findOne()
 
-        let Dates = await new PickUpTimeService({}).findAll(
-            {
-                ...composeFilter(req),
-                pickupDateId: date?.id,
-            },
-            Number(limit),
-            nextPage as string,
-            prev as string,
-            undefined
-        )
+        let times
+
+        if (date) {
+            times = await new PickUpTimeService({}).findAll(
+                {
+                    ...composeFilter(req),
+                    pickupDateId: date.id,
+                },
+                Number(limit),
+                nextPage as string,
+                prev as string,
+                undefined
+            )
+        }
 
         return res
             .status(200)
-            .json(success("Pickup Dates fetched successfully", Dates))
+            .json(
+                success(
+                    "Pickup Dates fetched successfully",
+                    times || emptyPagination
+                )
+            )
     } catch (error) {
         next(error)
     }
