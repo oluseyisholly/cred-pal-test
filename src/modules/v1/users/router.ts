@@ -82,6 +82,7 @@ userRouter.put(
 )
 userRouter.delete("/:id", Authenticate, isAdmin, remove)
 userRouter.get("/download", Authenticate, isAdmin, download)
+userRouter.get("/profile", Authenticate, get)
 userRouter.get("/:id", Authenticate, get)
 userRouter.patch(
     "/change-status",

@@ -176,7 +176,7 @@ export const remove = async (
 export const get = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const User = await new UserService({
-            id: req.user?.id || req.params.id,
+            id: String(req.user?.id || req.params.id),
         }).findOne()
 
         if (!User) throw catchError("Account not found", 404)
