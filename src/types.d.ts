@@ -30,6 +30,7 @@ import PickupDate from "./database/postgres/models/pickUpDate"
 import PickUpTime from "./database/postgres/models/pickUpTime"
 import { ScheduleStatus } from "./enums"
 import User from "./database/postgres/models/user"
+import Driver from "./database/postgres/models/driver"
 
 interface DefaultAttributes {
     id?: string
@@ -506,6 +507,7 @@ interface DbModels {
     Plot: ReturnType<typeof Plot>
     Transaction: ReturnType<typeof Transaction>
     User: ReturnType<typeof User>
+    Driver: ReturnType<typeof Driver>
     Offer: ReturnType<typeof Offer>
     Admin: ReturnType<typeof Admin>
     SubDistrict: ReturnType<typeof SubDistrict>

@@ -108,6 +108,11 @@ export default function PickUpSchedule(sequelize: Sequelize) {
             as: "user",
         })
 
+        PickUpSchedule.belongsTo(models.Driver, {
+            foreignKey: "driverId",
+            as: "driver",
+        })
+
         PickUpSchedule.hasMany(models.PickUpScheduleItem, {
             foreignKey: "scheduleId",
             as: "pickUpScheduleItems",

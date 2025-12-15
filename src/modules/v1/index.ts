@@ -29,7 +29,7 @@ router.use("/pick-up-date", Authenticate, pickUpDateRouter)
 
 router.use("/wallets", Authenticate, walletRouter)
 router.use("/users", userRouter)
-router.use("/drivers", Authenticate, driverRouter)
+router.use("/drivers", driverRouter)
 router.use("/roles", Authenticate, isAdmin, roleRouter)
 router.use("/audit-trails", Authenticate, isAdmin, auditTrailRouter)
 router.use("/notifications", Authenticate, notificationRouter)

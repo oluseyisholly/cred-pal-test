@@ -16,6 +16,9 @@ import {
     getDriverPickUpSchedules,
     completePickUpSchedule,
     getPickUpSchedulesItemsByPickUpscheduleId,
+    getPickUpSchedule,
+    acceptPickUpSchedule,
+    countPickUpSchedules,
 } from "./controller"
 
 const pickUpscheduleRouter = Router({
@@ -27,22 +30,6 @@ pickUpscheduleRouter.post(
     "/",
     validator.body(createSchema),
     createPickUpSchedule
-)
-pickUpscheduleRouter.post(
-    "/assign-driver",
-    validator.body(assignPickUpScheduleSchema),
-    assignPickUpSchedule
-)
-
-pickUpscheduleRouter.post("/complete/:id", completePickUpSchedule)
-
-pickUpscheduleRouter.delete("/", deletePickUpSchedule)
-
-pickUpscheduleRouter.get("/", getAllPickUpSchedules)
-
-pickUpscheduleRouter.get(
-    "/:id/pick-up-schedule-item",
-    getPickUpSchedulesItemsByPickUpscheduleId
 )
 
 pickUpscheduleRouter.get(
@@ -56,6 +43,29 @@ pickUpscheduleRouter.get(
 
     validator.query(GetPickUpSchedulequery),
     getUserPickUpSchedules
+)
+
+pickUpscheduleRouter.get("/total", countPickUpSchedules)
+
+pickUpscheduleRouter.post(
+    "/:id/assign-driver",
+    validator.body(assignPickUpScheduleSchema),
+    assignPickUpSchedule
+)
+
+pickUpscheduleRouter.post("/:id/accept", acceptPickUpSchedule)
+
+pickUpscheduleRouter.post("/:id/complete", completePickUpSchedule)
+
+pickUpscheduleRouter.get("/:id", getPickUpSchedule)
+
+pickUpscheduleRouter.delete("/", deletePickUpSchedule)
+
+pickUpscheduleRouter.get("/", getAllPickUpSchedules)
+
+pickUpscheduleRouter.get(
+    "/:id/pick-up-schedule-item",
+    getPickUpSchedulesItemsByPickUpscheduleId
 )
 
 export default pickUpscheduleRouter

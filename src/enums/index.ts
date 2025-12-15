@@ -20,4 +20,5 @@ export const ScheduleStatusValues = Object.values(ScheduleStatus)
 export enum ScheduleStatus1 {
     Ongoing = "ongoing",
     Completed = "completed",
+    Request = "request",
 }

@@ -25,7 +25,6 @@ export async function createPickUpTimesForDate(
 ) {
     // Attach pickupDateId to each item
 
-    console.log("items", items, existingDate.id)
 
     const _items: Partial<IPickUpTime>[] = items.map(time => ({
         time,

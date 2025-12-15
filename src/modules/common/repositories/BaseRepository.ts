@@ -65,11 +65,15 @@ class BaseRepository<T> {
 
     public async findOne(
         include?: Includeable | Includeable[],
-        transaction?: Transaction
+        transaction?: Transaction,
+        attributes?: FindAttributeOptions,
+        group?: string | string[] | undefined
     ): Promise<T | null> {
         return this.model.findOne({
             where: this.finderOptions,
             ...(include && { include }),
+            ...(group && { group }),
+            ...(attributes && { attributes }),
             ...(transaction && { transaction }),
         })
     }
@@ -103,6 +107,26 @@ class BaseRepository<T> {
             where: this.finderOptions,
             raw: true,
             ...options,
+        })
+    }
+
+    public async count(
+        params?: WhereOptions<Partial<T>>,
+        fromDate?: string,
+        toDate?: string
+    ): Promise<number> {
+        return this.model.count({
+            where: {
+                ...this.finderOptions,
+                ...(params || {}),
+                ...(fromDate &&
+                    toDate && {
+                        createdAt: {
+                            [Op.gte]: new Date(fromDate),
+                            [Op.lt]: addDays(new Date(toDate), 1),
+                        },
+                    }),
+            },
         })
     }
 

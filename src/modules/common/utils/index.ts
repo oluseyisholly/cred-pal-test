@@ -23,9 +23,7 @@ type PermissionType = {
     permissions: Record<string, any>
 }
 
-export const tokenize = async (
-    data: any
-) => {    
+export const tokenize = async (data: any) => {
     const token = encryptData(JSON.stringify(data))
 
     return token
@@ -43,7 +41,11 @@ export function generateRandomDigit(min: number, max: number) {
 }
 
 export function generateOTP(): string {
-    return String(configs.NODE_ENV === "production" ? Math.floor(1000 + Math.random() * 9000) : 1234)
+    return String(
+        configs.NODE_ENV === "production"
+            ? Math.floor(1000 + Math.random() * 9000)
+            : 1234
+    )
 }
 
 export const createReference = (name: string) => {
@@ -180,10 +182,21 @@ export function getAbbreviation(input: string) {
 }
 
 export function getLastAbbreviation(input: string) {
-  const words = input.trim().split(/\s+/).filter(Boolean)
+    const words = input.trim().split(/\s+/).filter(Boolean)
 
-  if (words.length === 0) return ''
+    if (words.length === 0) return ""
 
-  const lastWord = words[words.length - 1]
-  return lastWord[0].toUpperCase()
+    const lastWord = words[words.length - 1]
+    return lastWord[0].toUpperCase()
+}
+
+export const emptyPagination = {
+    edges: [],
+    pageInfo: {
+        endCursor: "",
+        startCursor: "",
+        hasNextPage: false,
+        hasPreviousPage: false,
+    },
+    totalCount: 0,
 }
