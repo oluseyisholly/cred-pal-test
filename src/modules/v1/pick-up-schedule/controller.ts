@@ -261,10 +261,15 @@ export const getPickUpSchedules = async (
 export const countPickUpSchedules = async (
     req: Request,
     res: Response,
-    next: NextFunction
+    next: NextFunction,
+    driverId?: string,
+    userId?: string
 ) => {
     try {
-        let total = await new PickUpScheduleService({}).count()
+        let total = await new PickUpScheduleService({}).count({
+            ...(driverId && { driverId }),
+            ...(userId && { userId }),
+        })
 
         return res.status(200).json(
             success("Pickup schedules counted successfully", {
@@ -274,6 +279,22 @@ export const countPickUpSchedules = async (
     } catch (error) {
         next(error)
     }
+}
+
+export const countUserPickUpSchedules = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    return countPickUpSchedules(req, res, next, undefined, req.user.id)
+}
+
+export const countDriverPickUpSchedules = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    return countPickUpSchedules(req, res, next, req.user.id, undefined)
 }
 
 export const getPickUpSchedulesItemsByPickUpscheduleId = async (
@@ -317,6 +338,7 @@ export const getAllPickUpSchedules = async (
     const status = req.query.status as ScheduleStatus | undefined
     return getPickUpSchedules(req, res, next, status!)
 }
+
 export const getDriverPickUpSchedules = async (
     req: Request,
     res: Response,
