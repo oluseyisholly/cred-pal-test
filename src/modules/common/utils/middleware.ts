@@ -46,7 +46,7 @@ export const Authenticate = async (
                 email: driverExist.email,
                 isActive: driverExist.isActive,
             }
-        } else if (!user.isAdmin) {
+        } else if (!user.isAdmin && !user?.isDriver) {
             const userExist = await new UserService({
                 id: user.id,
                 isActive: true,
@@ -54,8 +54,6 @@ export const Authenticate = async (
 
             if (!userExist) throw catchError("You're not authorized!", 400)
             if (!userExist.isActive)
-                throw catchError("You're not authorized!", 400)
-            if (!userExist.verified)
                 throw catchError("You're not authorized!", 400)
             console.log(userExist)
 
