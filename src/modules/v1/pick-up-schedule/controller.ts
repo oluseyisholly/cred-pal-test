@@ -14,6 +14,7 @@ import { ScheduleStatus } from "../../../enums"
 import { IPickUpSchedule, IPickUpScheduleItem } from "../../../types"
 import { generateSimpleCode } from "../../common/utils/helpers"
 import PickUpScheduleItemService from "../pick-up-schedule-item/service"
+import PickUpAddressService from "../pickUpAddress/service"
 
 /**
  * Create a new PickUp Schedule
@@ -30,11 +31,17 @@ export const createPickUpSchedule = async (
 
         console.log(req.user?.id)
 
+        const existingAddress = await new PickUpAddressService({
+            userId: req.user?.id,
+            latitude: req.body.latitude,
+            longitude: req.body.longitude,
+            addressLine: req.body.address,
+        }).findOne()
+
         const schedule = await new PickUpScheduleService({})
             .create({
                 ...rest,
                 userId: req.user?.id,
-
                 pickUpCode: generateSimpleCode(8),
             } as IPickUpSchedule)
             .catch(e => {
@@ -46,6 +53,15 @@ export const createPickUpSchedule = async (
             items as Partial<IPickUpScheduleItem>[],
             schedule
         )
+
+        if (!existingAddress) {
+            await new PickUpAddressService({}).create({
+                userId: req.user?.id as string,
+                latitude: req.body.latitude,
+                longitude: req.body.longitude,
+                addressLine: req.body.address,
+            })
+        }
 
         await t.commit()
 
