@@ -100,6 +100,13 @@ export interface IPickUpScheduleItem extends DefaultAttributes {
     description?: string // optional notes
 }
 
+export interface IPickUpAddress extends DefaultAttributes {
+    latitude: number
+    longitude: number
+    addressLine: string
+    userId: string
+}
+
 export interface IPickUpTime extends DefaultAttributes {
     id: string
     time: string

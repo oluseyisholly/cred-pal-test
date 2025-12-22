@@ -18,6 +18,7 @@ import PickUpSchedule from "./pick-up-schedule"
 import pickUpDate from "./pickUpDate"
 import pickUpTime from "./pickUpTime"
 import Driver from "./driver"
+import Address from "./pickUpAddress"
 
 const { NODE_ENV = "development" } = process.env
 
@@ -55,6 +56,7 @@ const db = {
     PickUpSchedule: PickUpSchedule(sequelize),
     PickUpDate: pickUpDate(sequelize),
     PickUpTime: pickUpTime(sequelize),
+    PickUpAddress: Address(sequelize),
 }
 
 Object.values(db).forEach(model => {
