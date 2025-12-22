@@ -110,6 +110,7 @@ export const assignPickUpSchedule = async (
         const service = new PickUpScheduleService({ id })
         const updatedSchedule = await service.update({
             ...req.body,
+            status: ScheduleStatus.Request,
         })
 
         return res
