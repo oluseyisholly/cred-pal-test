@@ -5,7 +5,7 @@ import { catchError, success, tokenize, generateOTP } from "../../common/utils"
 import {
     composeFilter
 } from "./helper"
-import UserService from "./service"
+import DriverService from "./service"
 import { recordAudit } from "../audit-trails/controller"
 import { hashPassword, matchPassword } from "../../common/hashings"
 
@@ -19,7 +19,7 @@ export const create = async (
     try {
         const otp = generateOTP();
 
-        const userClass = new UserService({});
+        const userClass = new DriverService({});
         const totalCount = await userClass.countDocuments();
         const user = await userClass.create({
             ...req.body,
@@ -44,7 +44,7 @@ export const login = async (
 ) => {
     const { email, password } = req.body
     try {
-        const user = await new UserService({
+        const user = await new DriverService({
             email,
             isActive: true,
         }).findOne()
@@ -71,23 +71,23 @@ export const update = async (
     req: Request,
     res: Response,
     next: NextFunction
-) => {
+) => {   
     try {
-        const User = await new UserService({
+        const driver = await new DriverService({
             id: req.user?.id || req.params.id,
         }).findOne()
 
-        if (!User) throw catchError("User Not found")
+        if (!driver) throw catchError("User Not found")
 
-        const _User = await new UserService({
+        const _User = await new DriverService({
             id: req.user?.id || req.params.id,
         }).update({ ...req.body })
 
         if (req.admin?.id) {
             const obj = {
                 adminId: String(req.admin.id),
-                activity: `${req.admin.name} updated an User, ${User.lastName} ${User.firstName}`,
-                meta: User,
+                activity: `${req.admin.name} updated an User, ${driver.lastName} ${driver.firstName}`,
+                meta: driver,
             }
             await recordAudit(obj)
         }
@@ -96,10 +96,10 @@ export const update = async (
 
         if (!req.admin?.id) {
             const data = {
-                id: User.id,
-                firstName: User.firstName,
-                lastName: User.lastName,
-                email: User.email,
+                id: driver.id,
+                firstName: driver.firstName,
+                lastName: driver.lastName,
+                email: driver.email,
             }
             token = await tokenize(data)
         }
@@ -120,13 +120,13 @@ export const remove = async (
     next: NextFunction
 ) => {
     try {
-        const User = await new UserService({
+        const User = await new DriverService({
             id: req.params.id,
         }).findOne()
 
         if (!User) throw catchError("User Not found")
 
-        await new UserService({
+        await new DriverService({
             id: req.params.id,
         }).delete()
 
@@ -145,22 +145,6 @@ export const remove = async (
     }
 }
 
-export const get = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-        const User = await new UserService({
-            id: req.user?.id || req.params.id,
-        }).findOne()
-
-        if (!User) throw catchError("Account not found", 404)
-
-        return res
-            .status(200)
-            .json(success("User account fetched successfully", User))
-    } catch (error) {
-        next(error)
-    }
-}
-
 export const fetch = async (
     req: Request,
     res: Response,
@@ -169,7 +153,7 @@ export const fetch = async (
     const { limit = 10, next: nextPage, prev } = req.query
     try {
         const filter = composeFilter(req)
-        const User = await new UserService({}).findAll(
+        const User = await new DriverService({}).findAll(
             filter,
             limit as number,
             nextPage as string,
@@ -178,6 +162,24 @@ export const fetch = async (
         )
 
         return res.status(200).json(success("User fetch successfully", User))
+    } catch (error) {
+        next(error)
+    }
+}
+
+export const get = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    const id = req.user?.id || req.query?.id;
+    try {
+        const driverclass = new DriverService({ id: String(id) })
+        const driver = await driverclass.findOne()
+        if (!driver) throw catchError("Profile does not exist");
+
+
+        return res.status(200).json(success("Driver fetch successfully", driverclass.getDriver(driver)))
     } catch (error) {
         next(error)
     }
@@ -217,7 +219,7 @@ export const uploadProfilePhoto = async (
             throw catchError("User ID is required", 400)
         }
 
-        const User = await new UserService({
+        const User = await new DriverService({
             id: UserId,
         }).findOne()
 
@@ -225,7 +227,7 @@ export const uploadProfilePhoto = async (
             throw catchError("User not found", 404)
         }
 
-        const updatedUser = await new UserService({
+        const updatedUser = await new DriverService({
             id: UserId,
         }).update({ profilePhoto: photoUrl })
 

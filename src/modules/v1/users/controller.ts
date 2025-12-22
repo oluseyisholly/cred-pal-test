@@ -100,22 +100,25 @@ export const update = async (
     res: Response,
     next: NextFunction
 ) => {
+    const { country } = req.body
     try {
-        const User = await new UserService({
+        const user = await new UserService({
             id: req.user?.id || req.params.id,
         }).findOne()
 
-        if (!User) throw catchError("User Not found")
+        if (!user) throw catchError("User Not found")
 
         const _User = await new UserService({
             id: req.user?.id || req.params.id,
-        }).update({ ...req.body })
+        }).update({ ...req.body,
+            ...(country && { meta: { ...user.meta, country } })
+         })
 
         if (req.admin?.id) {
             const obj = {
                 adminId: String(req.admin.id),
-                activity: `${req.admin.name} updated an User, ${User.lastName} ${User.firstName}`,
-                meta: User,
+                activity: `${req.admin.name} updated an User, ${user.lastName} ${user.firstName}`,
+                meta: user,
             }
             await recordAudit(obj)
         }
@@ -124,10 +127,10 @@ export const update = async (
 
         if (!req.admin?.id) {
             const data = {
-                id: User.id,
-                firstName: User.firstName,
-                lastName: User.lastName,
-                email: User.email,
+                id: user.id,
+                firstName: user.firstName,
+                lastName: user.lastName,
+                email: user.email,
             }
             token = await tokenize(data)
         }
@@ -174,16 +177,17 @@ export const remove = async (
 }
 
 export const get = async (req: Request, res: Response, next: NextFunction) => {
-    try {
-        const User = await new UserService({
+    try {        
+        if (!req.user && !req.params.id) throw catchError("You're not authorized");
+        const user = await new UserService({
             id: String(req.user?.id || req.params.id),
         }).findOne()
 
-        if (!User) throw catchError("Account not found", 404)
+        if (!user) throw catchError("Account not found", 404)
 
         return res
             .status(200)
-            .json(success("User account fetched successfully", User))
+            .json(success("User account fetched successfully", user))
     } catch (error) {
         next(error)
     }

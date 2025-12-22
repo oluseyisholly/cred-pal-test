@@ -31,6 +31,7 @@ driverRouter.post(
 )
 driverRouter.post("/login", validator.body(loginSchema), login)
 driverRouter.get("/", Authenticate, fetch)
+driverRouter.get("/profile", Authenticate, get)
 
 driverRouter.post(
     "/forgot-password",
@@ -44,7 +45,7 @@ driverRouter.post(
     validateResetPasswordRequest,
     update
 )
-driverRouter.post(
+driverRouter.patch(
     "/change-password",
     Authenticate,
     validator.body(changePasswordSchema),
@@ -53,12 +54,12 @@ driverRouter.post(
 )
 driverRouter.put(
     "/",
+    Authenticate,
     validator.body(updateSchema),
     validateUpdateRequest,
     update
 )
 driverRouter.delete("/:id", Authenticate, isAdmin, remove)
-driverRouter.get("/:id", Authenticate, get)
 
 
 export default driverRouter

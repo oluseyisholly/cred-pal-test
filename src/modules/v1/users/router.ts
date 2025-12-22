@@ -76,6 +76,7 @@ userRouter.post(
 )
 userRouter.put(
     "/",
+    Authenticate,
     validator.body(updateSchema),
     validateUpdateRequest,
     update

@@ -18,7 +18,6 @@ export const Authenticate = async (
     next: NextFunction
 ) => {
     try {
-        console.log("I AM HERE HERE HERE")
         const tokenKey = req.get("Authorization")
         const token = tokenKey?.split(" ")[1]
         if (!token) throw catchError("No Authorization header provided", 401)
