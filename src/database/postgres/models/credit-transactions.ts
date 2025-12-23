@@ -33,12 +33,28 @@ export default function CreditTransaction(sequelize: Sequelize) {
                 onDelete: "CASCADE",
             },
 
+            pickUpId: {
+                type: DataTypes.UUID,
+                allowNull: true,
+                references: {
+                    model: "zold_pickup_schedules",
+                    key: "id",
+                },
+                onUpdate: "NO ACTION",
+                onDelete: "CASCADE",
+            },
+
             /**
              * CREDIT → adds to balance
              * DEBIT  → subtracts from balance
              */
             type: {
-                type: DataTypes.ENUM("earned", "bank_transfer", "voucher", "donation"),
+                type: DataTypes.ENUM(
+                    "earned",
+                    "bank_transfer",
+                    "voucher",
+                    "donation"
+                ),
                 allowNull: false,
             },
 
@@ -62,9 +78,6 @@ export default function CreditTransaction(sequelize: Sequelize) {
                 },
             },
 
-
-            
-
             /**
              * Why this transaction happened
              * e.g pickup_reward, admin_adjustment
@@ -74,9 +87,6 @@ export default function CreditTransaction(sequelize: Sequelize) {
                 allowNull: true,
             },
 
-           
-
-           
             createdAt: {
                 type: DataTypes.DATE,
                 allowNull: false,

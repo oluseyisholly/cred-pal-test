@@ -24,6 +24,17 @@ module.exports = {
                 onDelete: "CASCADE",
             },
 
+            pickUpId: {
+                type: Sequelize.UUID,
+                allowNull: true,
+                references: {
+                    model: "zold_pickup_schedules",
+                    key: "id",
+                },
+                onUpdate: "NO ACTION",
+                onDelete: "CASCADE",
+            },
+
             /**
              * earned | bank_transfer | voucher | donation
              */

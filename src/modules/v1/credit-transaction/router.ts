@@ -3,6 +3,7 @@
 import { Router } from "express"
 import {
     getAllCreditTransactions,
+    getBalance,
     getUsersCreditTransactions,
 } from "./controller"
 
@@ -12,6 +13,7 @@ const creditTransactionRouter = Router({
 })
 
 creditTransactionRouter.get("/", getAllCreditTransactions)
-creditTransactionRouter.get("/user/:id", getUsersCreditTransactions)
+creditTransactionRouter.get("/user", getUsersCreditTransactions)
+creditTransactionRouter.get("/user/balance", getBalance)
 
 export default creditTransactionRouter

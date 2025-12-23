@@ -25,7 +25,6 @@ router.use("/roles", Authenticate, roleRouter) // Public access for agent signup
 router.use("/kyc", Authenticate, kycRouter)
 router.use("/transactions", transactionRouter)
 router.use("/pick-up-schedule", Authenticate, pickupScheduleRouter)
-// router.use("/pick-up-schedule-item", pickupScheduleItemRouter)
 router.use("/pick-up-address", Authenticate, pickUpAddressRouter)
 router.use("/credit-transactions", Authenticate, creditTransactionRouter)
 

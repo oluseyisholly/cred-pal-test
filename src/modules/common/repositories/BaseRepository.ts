@@ -75,8 +75,10 @@ class BaseRepository<T> {
             ...(group && { group }),
             ...(attributes && { attributes }),
             ...(transaction && { transaction }),
+            subQuery: false,
         })
     }
+    
     public async countDocuments(
         fromDate?: string,
         toDate?: string

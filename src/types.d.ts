@@ -116,6 +116,7 @@ export interface IPickUpTime extends DefaultAttributes {
 
 export interface ICreditTransaction extends DefaultAttributes {
     userId: string
+    pickUpId: string
     type: string
     status: string
     amount: number
