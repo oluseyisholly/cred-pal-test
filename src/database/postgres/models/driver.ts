@@ -71,6 +71,9 @@ export default function Driver(sequelize: Sequelize) {
             meta: {
                 type: DataTypes.JSONB,
             },
+            defaultAddress: {
+                type: DataTypes.STRING,
+            },
             createdAt: {
                 allowNull: false,
                 type: DataTypes.DATE,
