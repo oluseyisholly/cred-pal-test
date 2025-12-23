@@ -56,6 +56,14 @@ export default function User(sequelize: Sequelize) {
                 allowNull: true,
                 type: DataTypes.DATE,
             },
+            creditBalance: {
+                type: DataTypes.DECIMAL(12, 2),
+                allowNull: false,
+                defaultValue: 0,
+                validate: {
+                    min: 0,
+                },
+            },
             profilePhoto: {
                 allowNull: true,
                 type: DataTypes.STRING,

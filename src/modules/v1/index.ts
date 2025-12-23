@@ -16,7 +16,7 @@ import pickupScheduleRouter from "./pick-up-schedule/router"
 import pickUpDateRouter from "./pick-up-date/router"
 import driverRouter from "./drivers/router"
 import pickUpAddressRouter from "./pickUpAddress/router"
-
+import creditTransactionRouter from "./credit-transaction/router"
 
 const router = Router()
 
@@ -25,9 +25,8 @@ router.use("/roles", Authenticate, roleRouter) // Public access for agent signup
 router.use("/kyc", Authenticate, kycRouter)
 router.use("/transactions", transactionRouter)
 router.use("/pick-up-schedule", Authenticate, pickupScheduleRouter)
-// router.use("/pick-up-schedule-item", pickupScheduleItemRouter)
 router.use("/pick-up-address", Authenticate, pickUpAddressRouter)
-
+router.use("/credit-transactions", Authenticate, creditTransactionRouter)
 
 router.use("/pick-up-date", Authenticate, pickUpDateRouter)
 
@@ -37,6 +36,5 @@ router.use("/drivers", driverRouter)
 router.use("/roles", Authenticate, isAdmin, roleRouter)
 router.use("/audit-trails", Authenticate, isAdmin, auditTrailRouter)
 router.use("/notifications", Authenticate, notificationRouter)
-
 
 export default router

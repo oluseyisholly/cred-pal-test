@@ -10,11 +10,16 @@ import {
     includeStatement,
 } from "./helper"
 import db from "../../../database/postgres/models"
-import { ScheduleStatus } from "../../../enums"
+import {
+    CreditTransactionStatus,
+    CreditTransactionType,
+    ScheduleStatus,
+} from "../../../enums"
 import { IPickUpSchedule, IPickUpScheduleItem } from "../../../types"
 import { generateSimpleCode } from "../../common/utils/helpers"
 import PickUpScheduleItemService from "../pick-up-schedule-item/service"
 import PickUpAddressService from "../pickUpAddress/service"
+import { transact } from "../credit-transaction/controller"
 
 /**
  * Create a new PickUp Schedule
@@ -28,8 +33,6 @@ export const createPickUpSchedule = async (
 
     try {
         const { items, ...rest } = req.body
-
-        console.log(req.user?.id)
 
         const existingAddress = await new PickUpAddressService({
             userId: req.user?.id,
@@ -140,7 +143,7 @@ export const acceptPickUpSchedule = async (
     if (
         !pickUp ||
         pickUp.driverId !== driverId ||
-        pickUp.status != ScheduleStatus.Ongoing
+        pickUp.status !== ScheduleStatus.Request
     ) {
         throw catchError("invalid request", 422)
     }
@@ -171,12 +174,31 @@ export const completePickUpSchedule = async (
     const { id } = req.params
 
     try {
+        const pickUp = (await new PickUpScheduleService({ id }).findOne(
+            includeStatement as any,
+            undefined,
+            groupStatement as any
+        )) as IPickUpSchedule & { grandTotalCredit: number }
+
+        if (!pickUp || pickUp.status !== ScheduleStatus.Ongoing) {
+            throw catchError("invalid request", 422)
+        }
+
         const service = new PickUpScheduleService({ id })
         const updatedSchedule = await service.update({
             status: ScheduleStatus.Completed,
         })
 
+        console.log(pickUp.id)
         //credit wallets of user here for items picked up
+        await transact(
+            pickUp.userId,
+            Number((pickUp as any).dataValues.grandTotalCredit),
+            CreditTransactionType.Earned,
+            CreditTransactionStatus.Completed,
+            `Credits for pick up code ${pickUp.pickUpCode}`,
+            pickUp.id
+        )
 
         return res
             .status(200)
