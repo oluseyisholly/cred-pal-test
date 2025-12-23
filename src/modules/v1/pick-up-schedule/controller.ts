@@ -143,7 +143,7 @@ export const acceptPickUpSchedule = async (
     if (
         !pickUp ||
         pickUp.driverId !== driverId ||
-        pickUp.status == ScheduleStatus.Request
+        pickUp.status !== ScheduleStatus.Request
     ) {
         throw catchError("invalid request", 422)
     }
@@ -180,7 +180,7 @@ export const completePickUpSchedule = async (
             groupStatement as any
         )) as IPickUpSchedule & { grandTotalCredit: number }
 
-        if (!pickUp) {
+        if (!pickUp || pickUp.status !== ScheduleStatus.Ongoing) {
             throw catchError("invalid request", 422)
         }
 
