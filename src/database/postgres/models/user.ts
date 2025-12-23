@@ -87,7 +87,7 @@ export default function User(sequelize: Sequelize) {
             paranoid: true,
             updatedAt: true,
             deletedAt: true,
-            indexes: [{ unique: true, fields: ["email"] }],
+            indexes: [{ unique: true, fields: ["email", "phoneNumber"] }],
         }
     ) as AssociateableModel<IUser>
 

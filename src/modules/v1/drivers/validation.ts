@@ -6,7 +6,7 @@ import { catchError, generateOTP } from "../../common/utils"
 import DriverService from "./service"
 import Postmark from "../../common/thirdParty/emails/postmark"
 import resetPasswordEmail from "../../common/thirdParty/emails/templates/resetPassword"
-import { hashPassword } from "../../common/hashings"
+import { hashPassword, matchPassword } from "../../common/hashings"
 
 export const createSchema = z.object({
     firstName: z.string({ required_error: "Enter first name" }),
@@ -29,14 +29,8 @@ export const updateSchema = z.object({
         .min(1, "lastName cannot be empty"),
     email: z.string({ required_error: "Enter a valid email" }).email(),
     phoneNumber: z.string().optional(),
-    city: z.string().optional(),
-    country: z.string().optional(),
-    company: z.object({
-        name: z.string().optional(),
-        rcNumber: z.string(),
-        email: z.string(),
-        address: z.string()
-    }).optional()
+    countryCode: z.string().optional(),
+    country: z.string().optional()
 })
 
 export const loginSchema = z.object({
@@ -57,6 +51,7 @@ export const resetPasswordSchema = z.object({
 })
 
 export const changePasswordSchema = z.object({
+    currentPassword: z.string({ required_error: "Enter a valid password" }),
     password: z.string({ required_error: "Enter a valid password" }),
 })
 
@@ -109,6 +104,15 @@ export const validateUpdateRequest = async (
             throw catchError("Phone Number already in use")
 
         req.params.id = String(id)
+        const country = req.body.country;
+        delete req.body.country;
+        req.body = {
+            ...req.body,
+            meta: { 
+                ...user.meta,
+                country
+            }
+        }
         return next()
     } catch (error) {
         next(error)
@@ -122,14 +126,14 @@ export const validateForgotPasswordRequest = async (
 ) => {
     const { email } = req.body
     try {
-        const user = await new DriverService({ email }).findOne()
+        const driver = await new DriverService({ email }).findOne()
 
-        if (!user) throw catchError("Unknown Account", 404)
+        if (!driver) throw catchError("Unknown Account", 404)
         const otp = generateOTP()
 
             // send email
         new Postmark().send(
-            user.email,
+            driver.email,
             "Welcome Mail",
             "Forgot your Password?",
             resetPasswordEmail(
@@ -138,8 +142,8 @@ export const validateForgotPasswordRequest = async (
             )
         )
         
-        req.params.id = String(user.id)
-        req.body = { meta: { ...user.meta, otp } }
+        req.params.id = String(driver.id)
+        req.body = { meta: { ...driver.meta, otp } }
         return next()
     } catch (error) {
         next(error)
@@ -171,14 +175,18 @@ export const validateChangePasswordRequest = async (
     _res: Response,
     next: NextFunction
 ) => {
-    const { password } = req.body
+    const { password, currentPassword } = req.body
     try {
-        const user = await new DriverService({ id: String(req.user.id) }).findOne()
+        const driver = await new DriverService({ id: String(req.user.id) }).findOne()
 
-        if (!user) throw catchError("Unknown Account", 404)
+        if (!driver) throw catchError("Unknown Account", 404)
+            if (!matchPassword(currentPassword, driver.password)){
+                        throw catchError("Current Password is incorrect", 400)
+                    }
+            
         
-        req.params.id = String(user.id)
-        req.body = { meta: { ...user.meta, hasDefaultPassword: false }, password: hashPassword(password) }
+        req.params.id = String(driver.id)
+        req.body = { password: hashPassword(password) }
         return next()
     } catch (error) {
         next(error)
