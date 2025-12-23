@@ -1,7 +1,7 @@
 /** @format */
 
 import { Request } from "express"
-import { Op } from "sequelize"
+import { Op, Transaction } from "sequelize"
 import PickUpTimeService from "../pick-up-time/service"
 import { catchError } from "../../common/utils"
 import { IPickUpDate, IPickUpTime } from "../../../types"
@@ -21,7 +21,8 @@ export const composeFilter = (req: Request) => {
 
 export async function createPickUpTimesForDate(
     items: string[],
-    existingDate: IPickUpDate
+    existingDate: IPickUpDate,
+    t: Transaction
 ) {
     // Attach pickupDateId to each item
 
@@ -45,7 +46,7 @@ export async function createPickUpTimesForDate(
         try {
             await new PickUpTimeService({}).create({
                 ...item,
-            } as IPickUpTime)
+            } as IPickUpTime, t)
         } catch (e) {
             console.error(e)
             throw catchError("Error processing request", 500)

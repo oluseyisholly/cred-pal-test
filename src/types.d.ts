@@ -89,6 +89,8 @@ export interface IPickUpSchedule extends DefaultAttributes {
     latitude: number
     longitude: number
     pickUpCode: string
+
+    description?: string // optional notes
 }
 
 export interface IPickUpScheduleItem extends DefaultAttributes {

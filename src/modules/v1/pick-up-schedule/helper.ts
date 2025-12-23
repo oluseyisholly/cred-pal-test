@@ -1,7 +1,7 @@
 /** @format */
 
 import { Request } from "express"
-import { Op } from "sequelize"
+import { Op, Transaction } from "sequelize"
 import { IPickUpSchedule, IPickUpScheduleItem } from "../../../types"
 import PickUpScheduleItemService from "../pick-up-schedule-item/service"
 import { catchError } from "../../common/utils"
@@ -22,7 +22,8 @@ export const composeFilter = (req: Request) => {
 
 export async function createScheduleItems(
     items: Partial<IPickUpScheduleItem>[],
-    schedule: IPickUpSchedule
+    schedule: IPickUpSchedule,
+    t: Transaction
 ) {
     const creditPerItem = 10
 
@@ -36,7 +37,8 @@ export async function createScheduleItems(
     try {
         // Bulk insert — MUCH faster and ideal since duplicates are not expected
         await new PickUpScheduleItemService({}).bulkCreate(
-            _items as IPickUpScheduleItem[]
+            _items as IPickUpScheduleItem[],
+            t
         )
     } catch (e) {
         console.error(e)
