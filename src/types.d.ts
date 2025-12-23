@@ -114,6 +114,13 @@ export interface IPickUpTime extends DefaultAttributes {
     pickupDateId: string
 }
 
+export interface ICreditTransaction extends DefaultAttributes {
+    userId: string
+    type: string
+    status: string
+    amount: number
+    reason: string
+}
 export interface IPickUpDate extends DefaultAttributes {
     id: string
     date: string
@@ -231,6 +238,7 @@ interface IUser extends DefaultAttributes {
     lastLoginDate: Date
     profilePhoto?: string
     meta: Record<string, any>
+    creditBalance: number
 }
 
 interface IDriver extends DefaultAttributes {

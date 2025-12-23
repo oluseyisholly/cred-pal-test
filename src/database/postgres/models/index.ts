@@ -19,6 +19,7 @@ import pickUpDate from "./pickUpDate"
 import pickUpTime from "./pickUpTime"
 import Driver from "./driver"
 import Address from "./pickUpAddress"
+import CreditTransaction from "./credit-transactions"
 
 const { NODE_ENV = "development" } = process.env
 
@@ -57,6 +58,8 @@ const db = {
     PickUpDate: pickUpDate(sequelize),
     PickUpTime: pickUpTime(sequelize),
     PickUpAddress: Address(sequelize),
+    CreditTransaction: CreditTransaction(sequelize),
+
 }
 
 Object.values(db).forEach(model => {

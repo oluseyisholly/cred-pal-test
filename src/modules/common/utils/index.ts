@@ -25,7 +25,6 @@ type PermissionType = {
 
 export const tokenize = async (data: any) => {
     const token = encryptData(JSON.stringify(data))
-
     return token
 }
 

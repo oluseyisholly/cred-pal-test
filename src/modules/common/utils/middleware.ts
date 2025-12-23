@@ -23,7 +23,12 @@ export const Authenticate = async (
         const token = tokenKey?.split(" ")[1]
         if (!token) throw catchError("No Authorization header provided", 401)
 
+        console.log("TOKEN:", token)
+
         const dcypToken = decryptData(token)
+
+        console.log("DECRYPTED TOKEN:", dcypToken)
+
         const user = JSON.parse(dcypToken)
 
         if (isAfter(user.exp, new Date())) {
