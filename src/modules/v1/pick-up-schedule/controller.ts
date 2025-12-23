@@ -320,6 +320,14 @@ export const countPickUpSchedules = async (
     }
 }
 
+export const countAllPickUpSchedules = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    return countPickUpSchedules(req, res, next)
+}
+
 export const countUserPickUpSchedules = async (
     req: Request,
     res: Response,
