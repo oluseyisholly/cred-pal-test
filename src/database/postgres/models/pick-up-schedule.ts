@@ -53,6 +53,11 @@ export default function PickUpSchedule(sequelize: Sequelize) {
                 type: DataTypes.STRING,
             },
 
+            description: {
+                allowNull: true,
+                type: DataTypes.TEXT,
+            },
+
             pickUpCode: {
                 allowNull: false,
                 type: DataTypes.STRING,

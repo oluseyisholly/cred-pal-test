@@ -27,13 +27,13 @@ export const createPickUpDate = async (
 
         if (!existingDate) {
             existingDate = await new PickUpDateService({})
-                .create({ date } as IPickUpDate)
+                .create({ date } as IPickUpDate, t)
                 .catch(e => {
                     console.log(e)
                     throw catchError("Error processing request")
                 })
         }
-        await createPickUpTimesForDate(items as string[], existingDate)
+        await createPickUpTimesForDate(items as string[], existingDate, t)
 
         await t.commit()
 

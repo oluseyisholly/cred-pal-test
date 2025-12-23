@@ -42,11 +42,14 @@ export const createPickUpSchedule = async (
         }).findOne()
 
         const schedule = await new PickUpScheduleService({})
-            .create({
-                ...rest,
-                userId: req.user?.id,
-                pickUpCode: generateSimpleCode(8),
-            } as IPickUpSchedule)
+            .create(
+                {
+                    ...rest,
+                    userId: req.user?.id,
+                    pickUpCode: generateSimpleCode(8),
+                } as IPickUpSchedule,
+                t
+            )
             .catch(e => {
                 console.log(e)
                 throw catchError("Error processing request")
@@ -54,7 +57,8 @@ export const createPickUpSchedule = async (
 
         await createScheduleItems(
             items as Partial<IPickUpScheduleItem>[],
-            schedule
+            schedule,
+            t
         )
 
         if (!existingAddress) {
@@ -318,6 +322,14 @@ export const countPickUpSchedules = async (
     } catch (error) {
         next(error)
     }
+}
+
+export const countAllPickUpSchedules = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    return countPickUpSchedules(req, res, next)
 }
 
 export const countUserPickUpSchedules = async (
