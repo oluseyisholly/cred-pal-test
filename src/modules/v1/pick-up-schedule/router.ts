@@ -53,7 +53,7 @@ pickUpscheduleRouter.get(
 pickUpscheduleRouter.get("/", getAllPickUpSchedules)
 
 pickUpscheduleRouter.post(
-    "/assign-driver/:id",
+    "/:id/assign-driver",
     validator.body(assignPickUpScheduleSchema),
     assignPickUpSchedule
 )

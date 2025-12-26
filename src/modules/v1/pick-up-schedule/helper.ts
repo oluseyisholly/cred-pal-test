@@ -25,7 +25,7 @@ export async function createScheduleItems(
     schedule: IPickUpSchedule,
     t: Transaction
 ) {
-    const creditPerItem = 10
+    const creditPerItem = 50
 
     // Attach scheduleId to each item
     const _items: Partial<IPickUpScheduleItem>[] = items.map(item => ({

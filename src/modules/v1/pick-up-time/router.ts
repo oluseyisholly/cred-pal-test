@@ -22,7 +22,7 @@ pickUpTimeRouter.post("/", validator.body(createSchema), createPickUpTime)
 //     upTimePickUpTime
 // )
 
-pickUpTimeRouter.delete("/", deletePickUpTime)
+pickUpTimeRouter.delete("/:id", deletePickUpTime)
 pickUpTimeRouter.get("/", getAllPickUpTimes)
 
 export default pickUpTimeRouter
