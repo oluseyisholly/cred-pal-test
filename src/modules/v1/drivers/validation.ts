@@ -31,7 +31,10 @@ export const updateSchema = z.object({
     phoneNumber: z.string().optional(),
     countryCode: z.string().optional(),
     country: z.string().optional(),
-    defaultAddress: z.string().optional(),
+    defaultAddress: z.object({
+        latitude: z.string({ required_error: "Enter latitude" }),
+        longitude: z.string({ required_error: "Enter longitude" }),
+    }).optional()
 })
 
 export const loginSchema = z.object({

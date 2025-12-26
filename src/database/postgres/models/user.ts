@@ -72,7 +72,7 @@ export default function User(sequelize: Sequelize) {
                 type: DataTypes.JSONB,
             },
             defaultAddress: {
-                type: DataTypes.STRING,
+                type: DataTypes.JSONB,
             },
             createdAt: {
                 allowNull: false,

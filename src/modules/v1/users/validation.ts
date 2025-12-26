@@ -24,7 +24,10 @@ export const updateSchema = z.object({
     email: z.string({ required_error: "Email is required" }),
     phoneNumber: z.string({ required_error: "Phone number is required" }),
     country: z.string().optional(),
-    defaultAddress: z.string().optional()
+    defaultAddress: z.object({
+        latitude: z.string({ required_error: "Enter latitude" }),
+        longitude: z.string({ required_error: "Enter longitude" }),
+    }).optional()
 })
 
 export const loginSchema = z.object({
