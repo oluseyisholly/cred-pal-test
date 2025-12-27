@@ -32,6 +32,7 @@ export const updateSchema = z.object({
     countryCode: z.string().optional(),
     country: z.string().optional(),
     defaultAddress: z.object({
+        address: z.string({ required_error: "Enter address" }),
         latitude: z.string({ required_error: "Enter latitude" }),
         longitude: z.string({ required_error: "Enter longitude" }),
     }).optional()

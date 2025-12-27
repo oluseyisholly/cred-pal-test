@@ -25,6 +25,7 @@ export const updateSchema = z.object({
     phoneNumber: z.string({ required_error: "Phone number is required" }),
     country: z.string().optional(),
     defaultAddress: z.object({
+        address: z.string({ required_error: "Enter address" }),
         latitude: z.string({ required_error: "Enter latitude" }),
         longitude: z.string({ required_error: "Enter longitude" }),
     }).optional()
