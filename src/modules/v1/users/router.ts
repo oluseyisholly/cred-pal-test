@@ -3,6 +3,7 @@
 import { Router } from "express"
 import {
     accountSchema,
+    addressSchema,
     changePasswordSchema,
     createSchema,
     loginSchema,
@@ -12,6 +13,7 @@ import {
     resetPasswordSchema,
     statusSchema,
     updateSchema,
+    validateAddressRequest,
     validateChangePasswordRequest,
     validateCreateRequest,
     validateForgotPasswordRequest,
@@ -79,6 +81,13 @@ userRouter.put(
     Authenticate,
     validator.body(updateSchema),
     validateUpdateRequest,
+    update
+)
+userRouter.patch(
+    "/address",
+    Authenticate,
+    validator.body(addressSchema),
+    validateAddressRequest,
     update
 )
 userRouter.delete("/:id", Authenticate, isAdmin, remove)

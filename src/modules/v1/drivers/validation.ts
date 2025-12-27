@@ -31,11 +31,23 @@ export const updateSchema = z.object({
     phoneNumber: z.string().optional(),
     countryCode: z.string().optional(),
     country: z.string().optional(),
-    defaultAddress: z.object({
-        address: z.string({ required_error: "Enter address" }),
-        latitude: z.string({ required_error: "Enter latitude" }),
-        longitude: z.string({ required_error: "Enter longitude" }),
-    }).optional()
+    defaultAddress: z
+        .object({
+            address: z.string({ required_error: "Enter address" }),
+            latitude: z.string({ required_error: "Enter latitude" }),
+            longitude: z.string({ required_error: "Enter longitude" }),
+        })
+        .optional(),
+})
+
+export const addressSchema = z.object({
+    defaultAddress: z
+        .object({
+            address: z.string({ required_error: "Enter address" }),
+            latitude: z.string({ required_error: "Enter latitude" }),
+            longitude: z.string({ required_error: "Enter longitude" }),
+        })
+        .optional(),
 })
 
 export const loginSchema = z.object({
@@ -113,6 +125,26 @@ export const validateUpdateRequest = async (
                 country,
             },
         }
+        return next()
+    } catch (error) {
+        next(error)
+    }
+}
+
+export const validateAddressRequest = async (
+    req: Request,
+    _res: Response,
+    next: NextFunction
+) => {
+    const { id } = req.user
+    try {
+        const user = new DriverService({
+            id: String(id),
+        }).findOne()
+
+        if (!user) throw catchError("Unknown Account", 404)
+
+        req.params.id = String(id)
         return next()
     } catch (error) {
         next(error)

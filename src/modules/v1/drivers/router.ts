@@ -2,12 +2,14 @@
 
 import { Router } from "express"
 import {
+    addressSchema,
     changePasswordSchema,
     createSchema,
     loginSchema,
     resendSchema,
     resetPasswordSchema,
     updateSchema,
+    validateAddressRequest,
     validateChangePasswordRequest,
     validateCreateRequest,
     validateForgotPasswordRequest,
@@ -57,6 +59,13 @@ driverRouter.put(
     Authenticate,
     validator.body(updateSchema),
     validateUpdateRequest,
+    update
+)
+driverRouter.patch(
+    "/address",
+    Authenticate,
+    validator.body(addressSchema),
+    validateAddressRequest,
     update
 )
 driverRouter.delete("/:id", Authenticate, isAdmin, remove)
