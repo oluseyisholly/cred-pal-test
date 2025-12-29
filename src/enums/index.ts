@@ -19,6 +19,7 @@ export enum CreditTransactionStatus {
     Pending = "pending",
     Completed = "completed",
     Reversed = "reversed",
+    Success = "success",
 }
 
 export enum CreditTransactionType {
@@ -26,6 +27,8 @@ export enum CreditTransactionType {
     BankTransfer = "bank_transfer",
     Voucher = "voucher",
     Donation = "donation",
+    Credit = "credit",
+    Debit = "debit",
 }
 
 export const ScheduleStatusValues = Object.values(ScheduleStatus)

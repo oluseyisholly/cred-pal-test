@@ -53,7 +53,9 @@ export default function CreditTransaction(sequelize: Sequelize) {
                     "earned",
                     "bank_transfer",
                     "voucher",
-                    "donation"
+                    "donation",
+                    "credit",
+                    "debit"
                 ),
                 allowNull: false,
             },
@@ -62,7 +64,12 @@ export default function CreditTransaction(sequelize: Sequelize) {
              * pending | completed | reversed
              */
             status: {
-                type: DataTypes.ENUM("pending", "completed", "reversed"),
+                type: DataTypes.ENUM(
+                    "pending",
+                    "completed",
+                    "reversed",
+                    "success"
+                ),
                 allowNull: false,
                 defaultValue: "completed",
             },

@@ -6,8 +6,9 @@ import PickUpAddressService from "./service"
 import CreditTransactionService from "./service"
 import { ICreditTransaction } from "../../../types"
 import { CreditTransactionStatus, CreditTransactionType } from "../../../enums"
-import db from "../../../database/postgres/models"
 import UserService from "../users/service"
+import { Transaction } from "sequelize"
+import db from "../../../database/postgres/models"
 
 export const getCreditTransactions = async (
     req: Request,
@@ -54,12 +55,14 @@ export const transact = async (
     type: CreditTransactionType,
     status: CreditTransactionStatus,
     reason: string,
+    t: Transaction,
     pickUpId?: string
 ) => {
-    const t = await db.sequelize.transaction()
+    let newBalance: number
 
     try {
         let pickUp = null
+
         if (pickUpId) {
             pickUp = await new CreditTransactionService({
                 pickUpId,
@@ -93,9 +96,7 @@ export const transact = async (
 
         if (!user) throw catchError("User not found")
 
-        let newBalance: number
-
-        if (type === CreditTransactionType.Earned) {
+        if (type === CreditTransactionType.Credit) {
             newBalance = Number(user.creditBalance) + Number(amount)
         } else {
             if (Number(user.creditBalance) < Number(amount)) {
@@ -105,20 +106,64 @@ export const transact = async (
         }
 
         //update user wallet
+        updateUserWallet(userId, newBalance, t)
+    } catch (e: any) {
+        throw catchError(e.message || "Error processing request")
+    }
+
+    return newBalance
+}
+
+export const updateUserWallet = async (
+    userId: string,
+    newBalance: number,
+    t: Transaction
+) => {
+    //update user wallet
+    try {
         await new UserService({ id: userId }).update(
             { creditBalance: newBalance },
             t
         )
+    } catch (e) {
+        throw catchError("Error updating user wallet")
+    }
+    return newBalance
+}
+
+export const initiatePayout = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    const t = await db.sequelize.transaction()
+
+    try {
+        const userId = req.user.id
+
+        const { amount, reason } = req.body;
+
+        await transact(
+            userId as string,
+            amount,
+            CreditTransactionType.Debit,
+            CreditTransactionStatus.Pending,
+            reason,
+            t
+        )
+
+        await updateUserWallet(userId as string, Number(amount), t)
 
         await t.commit()
-    } catch (e: any) {
-        console.log(e)
+
+        return res
+            .status(200)
+            .json(success("Payout initiated successfully", { amount }))
+
+    } catch (error) {
         await t.rollback()
-
-        throw catchError(e.message || "Error processing request")
+        next(error)
     }
-
-    return amount
 }
 
 export const getAllCreditTransactions = async (
