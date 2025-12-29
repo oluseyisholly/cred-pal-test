@@ -19,7 +19,7 @@ import { IPickUpSchedule, IPickUpScheduleItem } from "../../../types"
 import { generateSimpleCode } from "../../common/utils/helpers"
 import PickUpScheduleItemService from "../pick-up-schedule-item/service"
 import PickUpAddressService from "../pickUpAddress/service"
-import { transact } from "../credit-transaction/controller"
+import { transact, updateUserWallet } from "../credit-transaction/controller"
 
 /**
  * Create a new PickUp Schedule
@@ -177,6 +177,8 @@ export const completePickUpSchedule = async (
 ) => {
     const { id } = req.params
 
+    const t = await db.sequelize.transaction()
+
     try {
         const pickUp = (await new PickUpScheduleService({ id }).findOne(
             includeStatement as any,
@@ -189,20 +191,32 @@ export const completePickUpSchedule = async (
         }
 
         const service = new PickUpScheduleService({ id })
-        const updatedSchedule = await service.update({
-            status: ScheduleStatus.Completed,
-        })
+        const updatedSchedule = await service.update(
+            {
+                status: ScheduleStatus.Completed,
+            },
+            t
+        )
 
-        console.log(pickUp.id)
+
         //credit wallets of user here for items picked up
         await transact(
             pickUp.userId,
             Number((pickUp as any).dataValues.grandTotalCredit),
-            CreditTransactionType.Earned,
+            CreditTransactionType.Credit,
             CreditTransactionStatus.Completed,
             `Credits for pick up code ${pickUp.pickUpCode}`,
+            t,
             pickUp.id
         )
+
+        await updateUserWallet(
+            pickUp.userId,
+            Number((pickUp as any).dataValues.grandTotalCredit),
+            t
+        )
+
+        await t.commit()
 
         return res
             .status(200)
@@ -213,6 +227,8 @@ export const completePickUpSchedule = async (
                 )
             )
     } catch (error) {
+        console.log(error)
+        await t.rollback()
         next(error)
     }
 }
