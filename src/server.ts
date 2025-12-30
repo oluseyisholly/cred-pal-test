@@ -24,6 +24,9 @@ const httpServer = createServer(app)
 app.use(helmet())
 app.use(compression() as unknown as RequestHandler)
 
+
+
+
 app.use(
     cors({
         origin: (_origin, callback) => {
@@ -44,6 +47,7 @@ app.use(
         tempFileDir: "/upload/",
     }) as unknown as RequestHandler
 )
+
 
 
 
