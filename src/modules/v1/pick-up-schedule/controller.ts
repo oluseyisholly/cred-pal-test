@@ -198,23 +198,18 @@ export const completePickUpSchedule = async (
             t
         )
 
-
         //credit wallets of user here for items picked up
-        await transact(
+        const newBalance = await transact(
             pickUp.userId,
             Number((pickUp as any).dataValues.grandTotalCredit),
             CreditTransactionType.Credit,
-            CreditTransactionStatus.Completed,
+            CreditTransactionStatus.Success,
             `Credits for pick up code ${pickUp.pickUpCode}`,
             t,
             pickUp.id
         )
 
-        await updateUserWallet(
-            pickUp.userId,
-            Number((pickUp as any).dataValues.grandTotalCredit),
-            t
-        )
+        await updateUserWallet(pickUp.userId, newBalance, t)
 
         await t.commit()
 

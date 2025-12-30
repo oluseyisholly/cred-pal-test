@@ -7,8 +7,10 @@ import CreditTransactionService from "./service"
 import { ICreditTransaction } from "../../../types"
 import { CreditTransactionStatus, CreditTransactionType } from "../../../enums"
 import UserService from "../users/service"
-import { Transaction } from "sequelize"
+import { Transaction, WhereOptions } from "sequelize"
 import db from "../../../database/postgres/models"
+import { CloudinaryService } from "../../common/thirdParty/cloudinary"
+import { UploadedFile } from "express-fileupload"
 
 export const getCreditTransactions = async (
     req: Request,
@@ -16,15 +18,16 @@ export const getCreditTransactions = async (
     next: NextFunction,
     userId?: string
 ) => {
-    const { next: nextPage = "", prev = "", limit = 10 } = req.query
-
-    // const userId = req.user.id
+    const { next: nextPage = "", prev = "", limit = 10, status } = req.query
 
     try {
+        const filters: WhereOptions<Partial<ICreditTransaction>> = {
+            ...(userId && { userId }),
+            ...(status && { status: String(status) }),
+        }
+
         let Addresss = await new PickUpAddressService({}).findAll(
-            {
-                ...(userId && { userId }),
-            },
+            filters,
             Number(limit),
             nextPage as string,
             prev as string,
@@ -49,14 +52,74 @@ export const getUsersCreditTransactions = async (
     return getCreditTransactions(req, res, next, userId)
 }
 
+export const finalizePayout = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    const t = await db.sequelize.transaction()
+
+    try {
+        const creditTransactionId = req.params.id
+
+        const file = req.files!.document as UploadedFile
+
+        let exisitingTransaction = await new CreditTransactionService({
+            id: creditTransactionId,
+        }).findOne()
+
+        if (!exisitingTransaction) {
+            throw catchError("Credit transaction not found", 404)
+        }
+
+        const url = await CloudinaryService.uploadImage(file.tempFilePath)
+
+        const newBalance = await transact(
+            exisitingTransaction.userId,
+            exisitingTransaction.amount,
+            exisitingTransaction.type as CreditTransactionType,
+            exisitingTransaction.status as CreditTransactionStatus,
+            null,
+            t,
+            exisitingTransaction.pickUpId,
+            creditTransactionId
+        )
+
+        await new CreditTransactionService({ id: creditTransactionId }).update(
+            { status: CreditTransactionStatus.Success, documentUrl: url },
+            t
+        )
+
+        await updateUserWallet(
+            exisitingTransaction?.userId as string,
+            newBalance,
+            t
+        )
+
+        await t.commit()
+
+        return res.status(201).json({
+            status: true,
+            message: "Document uploaded successfully",
+            data: {
+                url,
+            },
+        })
+    } catch (error) {
+        await t.rollback()
+        next(error)
+    }
+}
+
 export const transact = async (
     userId: string,
     amount: number,
     type: CreditTransactionType,
     status: CreditTransactionStatus,
-    reason: string,
+    details: string | null,
     t: Transaction,
-    pickUpId?: string
+    pickUpId?: string,
+    transactionId?: string
 ) => {
     let newBalance: number
 
@@ -73,23 +136,26 @@ export const transact = async (
             throw catchError("Transaction for this pickup already exists")
         }
 
-        //register transaction
-        await new CreditTransactionService({})
-            .create(
-                {
-                    userId,
-                    reason,
-                    amount,
-                    type,
-                    status,
-                    pickUpId: pickUpId || null,
-                } as ICreditTransaction,
-                t
-            )
-            .catch(e => {
-                console.log(e)
-                throw catchError("Error processing request")
-            })
+        //find transaction by id if provided
+        if (!transactionId) {
+            //register transaction
+            await new CreditTransactionService({})
+                .create(
+                    {
+                        userId,
+                        details,
+                        amount,
+                        type,
+                        status,
+                        pickUpId: pickUpId || null,
+                    } as ICreditTransaction,
+                    t
+                )
+                .catch(e => {
+                    console.log(e)
+                    throw catchError("Error processing request")
+                })
+        }
 
         //fetch user wallet
         const user = await new UserService({ id: userId }).findOne()
@@ -104,9 +170,6 @@ export const transact = async (
             }
             newBalance = Number(user.creditBalance) - Number(amount)
         }
-
-        //update user wallet
-        updateUserWallet(userId, newBalance, t)
     } catch (e: any) {
         throw catchError(e.message || "Error processing request")
     }
@@ -141,25 +204,22 @@ export const initiatePayout = async (
     try {
         const userId = req.user.id
 
-        const { amount, reason } = req.body;
+        const { amount, details } = req.body
 
         await transact(
             userId as string,
             amount,
             CreditTransactionType.Debit,
             CreditTransactionStatus.Pending,
-            reason,
+            details,
             t
         )
-
-        await updateUserWallet(userId as string, Number(amount), t)
 
         await t.commit()
 
         return res
             .status(200)
             .json(success("Payout initiated successfully", { amount }))
-
     } catch (error) {
         await t.rollback()
         next(error)

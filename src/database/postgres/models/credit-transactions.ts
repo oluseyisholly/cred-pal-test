@@ -85,11 +85,16 @@ export default function CreditTransaction(sequelize: Sequelize) {
                 },
             },
 
+            documentUrl: {
+                type: DataTypes.TEXT,
+                allowNull: true,
+            },
+
             /**
              * Why this transaction happened
              * e.g pickup_reward, admin_adjustment
              */
-            reason: {
+            details: {
                 type: DataTypes.STRING,
                 allowNull: true,
             },
