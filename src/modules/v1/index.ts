@@ -28,8 +28,9 @@ router.use("/transactions", transactionRouter)
 router.use("/pick-up-schedule", Authenticate, pickupScheduleRouter)
 router.use("/pick-up-address", Authenticate, pickUpAddressRouter)
 router.use("/pick-up-date", Authenticate, pickUpDateRouter)
-router.use("/credit-transactions", creditTransactionRouter)
+router.use("/credit-transactions", Authenticate, creditTransactionRouter)
 router.use("/pick-up-time", Authenticate, pickUpTimeRouter)
+
 
 router.use("/wallets", Authenticate, walletRouter)
 router.use("/users", userRouter)
