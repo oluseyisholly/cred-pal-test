@@ -9,7 +9,6 @@ import { CreditTransactionStatus, CreditTransactionType } from "../../../enums"
 import UserService from "../users/service"
 import { Transaction, WhereOptions } from "sequelize"
 import db from "../../../database/postgres/models"
-import { CloudinaryService } from "../../common/thirdParty/cloudinary"
 import { UploadedFile } from "express-fileupload"
 
 export const getCreditTransactions = async (
@@ -62,17 +61,34 @@ export const finalizePayout = async (
     try {
         const creditTransactionId = req.params.id
 
-        const file = req.files!.document as UploadedFile
 
-        let exisitingTransaction = await new CreditTransactionService({
+        if (!req.files || !req.files.document) {
+            return res.status(400).json({
+                status: false,
+                message: "No file uploaded",
+            })
+        }
+
+        const file = Array.isArray(req.files.document)
+            ? req.files.document[0]
+            : (req.files.document as UploadedFile)
+
+        // Upload to Cloudinary
+        const CloudinaryService = (
+            await import("../../common/thirdParty/cloudinary")
+        ).CloudinaryService
+        const url = await CloudinaryService.uploadImage(
+            file.tempFilePath,
+            "User-documents"
+        )
+
+        const exisitingTransaction = await new CreditTransactionService({
             id: creditTransactionId,
         }).findOne()
 
         if (!exisitingTransaction) {
             throw catchError("Credit transaction not found", 404)
         }
-
-        const url = await CloudinaryService.uploadImage(file.tempFilePath)
 
         const newBalance = await transact(
             exisitingTransaction.userId,
@@ -86,12 +102,15 @@ export const finalizePayout = async (
         )
 
         await new CreditTransactionService({ id: creditTransactionId }).update(
-            { status: CreditTransactionStatus.Success, documentUrl: url },
+            {
+                status: CreditTransactionStatus.Success,
+                documentUrl: url,
+            },
             t
         )
 
         await updateUserWallet(
-            exisitingTransaction?.userId as string,
+            exisitingTransaction.userId as string,
             newBalance,
             t
         )
@@ -101,9 +120,7 @@ export const finalizePayout = async (
         return res.status(201).json({
             status: true,
             message: "Document uploaded successfully",
-            data: {
-                url,
-            },
+            data: { url },
         })
     } catch (error) {
         await t.rollback()
@@ -249,6 +266,24 @@ export const getBalance = async (
         return res.status(200).json(
             success("User balance fetched successfully", {
                 balance: user.creditBalance,
+            })
+        )
+    } catch (error) {
+        next(error)
+    }
+}
+
+export const totalBalance = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    try {
+        const total = await new UserService({}).sum("creditBalance")
+
+        return res.status(200).json(
+            success("Total balance of all users fetched successfully", {
+                totalBalance: total,
             })
         )
     } catch (error) {

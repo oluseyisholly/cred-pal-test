@@ -1,7 +1,7 @@
 /** @format */
 
 import fs from "fs"
-import { v2 as cloudinary } from "cloudinary"
+import { v2 as cloudinary, UploadApiResponse } from "cloudinary"
 import { catchError } from "../../utils"
 import { configs } from "../../utils/config"
 import { extractPublicIdFromUrl } from "../../utils/helpers"
@@ -25,6 +25,7 @@ export class CloudinaryService {
 
         return data.secure_url
     }
+
 
     static async deleteFileByUrl(secureUrl: string) {
         try {

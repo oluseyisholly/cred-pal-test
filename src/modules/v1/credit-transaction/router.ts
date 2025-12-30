@@ -7,8 +7,9 @@ import {
     getBalance,
     getUsersCreditTransactions,
     initiatePayout,
+    totalBalance,
 } from "./controller"
-import { initiatePayoutSchema, validateDocumentUpload } from "./validation"
+import { initiatePayoutSchema } from "./validation"
 import { validator } from "../../common/utils/middleware"
 
 const creditTransactionRouter = Router({
@@ -19,22 +20,14 @@ const creditTransactionRouter = Router({
 creditTransactionRouter.get("/", getAllCreditTransactions)
 creditTransactionRouter.get("/user", getUsersCreditTransactions)
 creditTransactionRouter.get("/user/balance", getBalance)
+creditTransactionRouter.get("/balance", totalBalance)
+
 creditTransactionRouter.post(
     "/user/initiate",
     validator.body(initiatePayoutSchema),
     initiatePayout
 )
 
-creditTransactionRouter.post(
-    "/:id/redeem",
-    validator.body(initiatePayoutSchema),
-    initiatePayout
-)
-
-creditTransactionRouter.post(
-    "/user/upload-document",
-    validateDocumentUpload,
-    finalizePayout
-)
+creditTransactionRouter.post("/user/:id/finalize", finalizePayout)
 
 export default creditTransactionRouter
