@@ -7,6 +7,8 @@ import {
     getUsersCreditTransactions,
     initiatePayout,
 } from "./controller"
+import { initiatePayoutSchema } from "./validation"
+import { validator } from "../../common/utils/middleware"
 
 const creditTransactionRouter = Router({
     caseSensitive: true,
@@ -16,6 +18,16 @@ const creditTransactionRouter = Router({
 creditTransactionRouter.get("/", getAllCreditTransactions)
 creditTransactionRouter.get("/user", getUsersCreditTransactions)
 creditTransactionRouter.get("/user/balance", getBalance)
-creditTransactionRouter.get("/user/initiate", initiatePayout)
+creditTransactionRouter.post(
+    "/user/initiate",
+    validator.body(initiatePayoutSchema),
+    initiatePayout
+)
+
+creditTransactionRouter.post(
+    "/:id/redeem",
+    validator.body(initiatePayoutSchema),
+    initiatePayout
+)
 
 export default creditTransactionRouter
