@@ -2,12 +2,13 @@
 
 import { Router } from "express"
 import {
+    finalizePayout,
     getAllCreditTransactions,
     getBalance,
     getUsersCreditTransactions,
     initiatePayout,
 } from "./controller"
-import { initiatePayoutSchema } from "./validation"
+import { initiatePayoutSchema, validateDocumentUpload } from "./validation"
 import { validator } from "../../common/utils/middleware"
 
 const creditTransactionRouter = Router({
@@ -28,6 +29,12 @@ creditTransactionRouter.post(
     "/:id/redeem",
     validator.body(initiatePayoutSchema),
     initiatePayout
+)
+
+creditTransactionRouter.post(
+    "/user/upload-document",
+    validateDocumentUpload,
+    finalizePayout
 )
 
 export default creditTransactionRouter

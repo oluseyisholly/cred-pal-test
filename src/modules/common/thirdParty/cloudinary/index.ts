@@ -13,7 +13,7 @@ cloudinary.config({
     secure: true,
 })
 export class CloudinaryService {
-    static async uploadImage(path: string, folder = "misau"): Promise<string> {
+    static async uploadImage(path: string, folder = "zold"): Promise<string> {
         const data = await cloudinary.uploader
             .upload(path, { folder })
             .catch(e => {

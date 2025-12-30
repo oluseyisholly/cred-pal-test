@@ -3,15 +3,16 @@
 import { z } from "zod"
 import { Request, Response, NextFunction } from "express"
 import { catchError } from "../../common/utils"
+import { UploadedFile } from "express-fileupload"
 
 export const initiatePayoutSchema = z.object({
     amount: z
         .number({ required_error: "Amount is required" })
         .positive("Amount must be greater than 0"),
 
-    reason: z
-        .string({ required_error: "Reason is required" })
-        .min(3, "Reason must be at least 3 characters"),
+    details: z
+        .string({ required_error: "Details are required" })
+        .min(3, "Details must be at least 3 characters"),
 })
 
 export const validateDocumentUpload = (
@@ -20,12 +21,12 @@ export const validateDocumentUpload = (
     next: NextFunction
 ) => {
     try {
-        // 1. File existence
-        if (!(req as any).file) {
+        if (!req.files || !req.files.document) {
             throw catchError("Document is required", 400)
         }
 
-        // 2. File type (business rule)
+        const file = req.files.document as UploadedFile
+
         const allowedMimeTypes = [
             "application/pdf",
             "image/png",
@@ -33,11 +34,16 @@ export const validateDocumentUpload = (
             "image/jpg",
         ]
 
-        if (!allowedMimeTypes.includes((req as any).file.mimetype)) {
+        if (!allowedMimeTypes.includes(file.mimetype)) {
             throw catchError(
                 "Invalid document type. Only PDF, JPG, JPEG, PNG allowed",
                 400
             )
+        }
+
+        // OPTIONAL: extra business rule size check
+        if (file.size > 50 * 1024 * 1024) {
+            throw catchError("Document must not exceed 50MB", 400)
         }
 
         return next()

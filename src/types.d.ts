@@ -121,8 +121,9 @@ export interface ICreditTransaction extends DefaultAttributes {
     pickUpId: string
     type: string
     status: string
+    documentUrl?: string
     amount: number
-    reason: string
+    details: string
 }
 export interface IPickUpDate extends DefaultAttributes {
     id: string
