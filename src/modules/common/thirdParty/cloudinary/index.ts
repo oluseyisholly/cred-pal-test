@@ -26,27 +26,6 @@ export class CloudinaryService {
         return data.secure_url
     }
 
-    static async uploadBuffer(
-        buffer: Buffer,
-        options?: { folder?: string; resource_type?: "image" | "raw" | "auto" }
-    ): Promise<string> {
-        return new Promise((resolve, reject) => {
-            const stream = cloudinary.uploader.upload_stream(
-                {
-                    folder: options?.folder ?? "documents",
-                    resource_type: options?.resource_type ?? "auto", // ✅ handles pdf + images
-                },
-                (error, result) => {
-                    if (error) return reject(error)
-                    if (!result)
-                        return reject(new Error("Cloudinary upload failed"))
-                    resolve((result as UploadApiResponse).secure_url)
-                }
-            )
-
-            stream.end(buffer)
-        })
-    }
 
     static async deleteFileByUrl(secureUrl: string) {
         try {

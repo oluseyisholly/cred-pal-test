@@ -61,7 +61,6 @@ export const finalizePayout = async (
     try {
         const creditTransactionId = req.params.id
 
-        console.log(req?.files)
 
         if (!req.files || !req.files.document) {
             return res.status(400).json({
