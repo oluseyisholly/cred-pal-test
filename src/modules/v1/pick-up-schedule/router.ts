@@ -21,6 +21,7 @@ import {
     countDriverPickUpSchedules,
     countAllPickUpSchedules,
     countUserPickUpSchedules,
+    arrivePickUpSchedule,
 } from "./controller"
 
 const pickUpscheduleRouter = Router({
@@ -64,6 +65,8 @@ pickUpscheduleRouter.get("/:id", getPickUpSchedule)
 
 pickUpscheduleRouter.post("/:id/accept", acceptPickUpSchedule)
 pickUpscheduleRouter.post("/:id/complete", completePickUpSchedule)
+pickUpscheduleRouter.post("/:id/arrived", arrivePickUpSchedule)
+
 
 pickUpscheduleRouter.get(
     "/:id/pick-up-schedule-item",
