@@ -4,7 +4,7 @@ import { Model, DataTypes, Sequelize } from "sequelize"
 import { makePaginate } from "sequelize-cursor-pagination"
 
 import { AssociateableModel, IPickUpSchedule } from "../../../types"
-import { ScheduleStatus } from "../../../enums"
+import { PickUpProgressStatus, ScheduleStatus } from "../../../enums"
 
 interface IPickUpScheduleInstance
     extends Model<IPickUpSchedule>,
@@ -85,6 +85,12 @@ export default function PickUpSchedule(sequelize: Sequelize) {
                 allowNull: false,
                 type: DataTypes.ENUM(...Object.values(ScheduleStatus)),
                 defaultValue: "request",
+            },
+
+            altStatus: {
+                allowNull: false,
+                type: DataTypes.ENUM(...Object.values(PickUpProgressStatus)),
+                defaultValue: '1',
             },
 
             createdAt: {

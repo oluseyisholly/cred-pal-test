@@ -13,6 +13,7 @@ import db from "../../../database/postgres/models"
 import {
     CreditTransactionStatus,
     CreditTransactionType,
+    PickUpProgressStatus,
     ScheduleStatus,
 } from "../../../enums"
 import { IPickUpSchedule, IPickUpScheduleItem } from "../../../types"
@@ -34,8 +35,10 @@ export const createPickUpSchedule = async (
     try {
         const { items, ...rest } = req.body
 
+        const userId =  req.user?.id as string
+
         const existingAddress = await new PickUpAddressService({
-            userId: req.user?.id,
+            userId,
             latitude: req.body.latitude,
             longitude: req.body.longitude,
             addressLine: req.body.address,
@@ -45,7 +48,7 @@ export const createPickUpSchedule = async (
             .create(
                 {
                     ...rest,
-                    userId: req.user?.id,
+                    userId,
                     pickUpCode: generateSimpleCode(8),
                 } as IPickUpSchedule,
                 t
@@ -63,7 +66,7 @@ export const createPickUpSchedule = async (
 
         if (!existingAddress) {
             await new PickUpAddressService({}).create({
-                userId: req.user?.id as string,
+                userId,
                 latitude: req.body.latitude,
                 longitude: req.body.longitude,
                 addressLine: req.body.address,
@@ -74,7 +77,7 @@ export const createPickUpSchedule = async (
 
         return res
             .status(200)
-            .json(success("Pickup schedule created successfully", req.body))
+            .json(success("Pickup schedule created successfully", schedule))
     } catch (error) {
         await t.rollback()
 
@@ -194,6 +197,7 @@ export const completePickUpSchedule = async (
         const updatedSchedule = await service.update(
             {
                 status: ScheduleStatus.Completed,
+                altStatus: PickUpProgressStatus.successful,
             },
             t
         )
@@ -224,6 +228,37 @@ export const completePickUpSchedule = async (
     } catch (error) {
         console.log(error)
         await t.rollback()
+        next(error)
+    }
+}
+
+export const arrivePickUpSchedule = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    const { id } = req.params
+
+    try {
+
+        const pickUp = (await new PickUpScheduleService({ id }).findOne( )) 
+
+        if (!pickUp || pickUp.altStatus !== PickUpProgressStatus.accepted) {
+            throw catchError("invalid request", 422)
+        }
+
+        const service = new PickUpScheduleService({ id })
+        const updatedSchedule = await service.update({
+            altStatus: PickUpProgressStatus.driver_arrived,
+        })
+
+        return res
+            .status(200)
+            .json(
+                success("Pickup schedule updated successfully", updatedSchedule)
+            )
+    } catch (error) {
+        console.log(error)
         next(error)
     }
 }

@@ -38,3 +38,9 @@ export enum ScheduleStatus1 {
     Completed = "completed",
     Request = "request",
 }
+
+export enum PickUpProgressStatus {
+    accepted = '1',
+    driver_arrived = '2',
+    successful = '3'
+}

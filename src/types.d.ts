@@ -28,7 +28,7 @@ import Role from "./database/postgres/models/role"
 import PickUpSchedule from "./database/postgres/models/pick-up-schedule"
 import PickupDate from "./database/postgres/models/pickUpDate"
 import PickUpTime from "./database/postgres/models/pickUpTime"
-import { ScheduleStatus } from "./enums"
+import { PickUpProgressStatus, ScheduleStatus } from "./enums"
 import User from "./database/postgres/models/user"
 import Driver from "./database/postgres/models/driver"
 
@@ -86,6 +86,8 @@ export interface IPickUpSchedule extends DefaultAttributes {
     address: string // pickup location
 
     status: ScheduleStatus
+
+    altStatus: PickUpProgressStatus
     latitude: number
     longitude: number
     pickUpCode: string
