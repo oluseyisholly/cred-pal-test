@@ -4,6 +4,18 @@ import { randomInt } from "crypto"
 import { createHash215, encryptData } from "../hashings"
 import { CreateErr } from "../../../types"
 import { configs } from "./config"
+import {
+    startOfDay,
+    endOfDay,
+    startOfWeek,
+    endOfWeek,
+    startOfMonth,
+    endOfMonth,
+    startOfYear,
+    endOfYear,
+} from "date-fns"
+
+import { Op } from "sequelize"
 
 export const catchError: CreateErr = (
     message,
@@ -198,4 +210,52 @@ export const emptyPagination = {
         hasPreviousPage: false,
     },
     totalCount: 0,
+}
+
+export const getDateRange = (range?: string) => {
+    if (!range) return {}
+
+    const now = new Date()
+
+    console.log(now);
+
+    console.log("Local:", new Date().toString())
+    console.log("UTC  :", new Date().toISOString())
+
+    switch (range) {
+        case "current_day":
+            console.log(startOfDay(now), endOfDay(now))
+            return {
+                createdAt: {
+                    [Op.between]: [startOfDay(now), endOfDay(now)],
+                },
+            }
+
+        case "current_week":
+            return {
+                createdAt: {
+                    [Op.between]: [
+                        startOfWeek(now, { weekStartsOn: 1 }),
+                        endOfWeek(now, { weekStartsOn: 1 }),
+                    ],
+                },
+            }
+
+        case "current_month":
+            return {
+                createdAt: {
+                    [Op.between]: [startOfMonth(now), endOfMonth(now)],
+                },
+            }
+
+        case "current_year":
+            return {
+                createdAt: {
+                    [Op.between]: [startOfYear(now), endOfYear(now)],
+                },
+            }
+
+        default:
+            return {}
+    }
 }

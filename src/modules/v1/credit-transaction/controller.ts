@@ -1,7 +1,7 @@
 /** @format */
 
 import { Request, Response, NextFunction } from "express"
-import { catchError, success } from "../../common/utils"
+import { catchError, getDateRange, success } from "../../common/utils"
 import PickUpAddressService from "./service"
 import CreditTransactionService from "./service"
 import { ICreditTransaction } from "../../../types"
@@ -60,7 +60,6 @@ export const finalizePayout = async (
 
     try {
         const creditTransactionId = req.params.id
-
 
         if (!req.files || !req.files.document) {
             return res.status(400).json({
@@ -236,7 +235,7 @@ export const initiatePayout = async (
 
         return res
             .status(200)
-            .json(success("Payout initiated successfully", { amount }))
+            .json(success("Payout initiated successfully", { amount, details }))
     } catch (error) {
         await t.rollback()
         next(error)
@@ -279,7 +278,11 @@ export const totalBalance = async (
     next: NextFunction
 ) => {
     try {
-        const total = await new UserService({}).sum("creditBalance")
+        const { range } = req.query // current_day | current_week | current_month
+
+        const dateFilter = getDateRange(range as string)
+
+        const total = await new UserService({...dateFilter}).sum("creditBalance")
 
         return res.status(200).json(
             success("Total balance of all users fetched successfully", {

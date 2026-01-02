@@ -1,7 +1,7 @@
 /** @format */
 
 import { Request, Response, NextFunction } from "express"
-import { catchError, success } from "../../common/utils"
+import { catchError, getDateRange, success } from "../../common/utils"
 import PickUpScheduleService from "./service"
 import {
     composeFilter,
@@ -35,7 +35,7 @@ export const createPickUpSchedule = async (
     try {
         const { items, ...rest } = req.body
 
-        const userId =  req.user?.id as string
+        const userId = req.user?.id as string
 
         const existingAddress = await new PickUpAddressService({
             userId,
@@ -240,8 +240,7 @@ export const arrivePickUpSchedule = async (
     const { id } = req.params
 
     try {
-
-        const pickUp = (await new PickUpScheduleService({ id }).findOne( )) 
+        const pickUp = await new PickUpScheduleService({ id }).findOne()
 
         if (!pickUp || pickUp.altStatus !== PickUpProgressStatus.accepted) {
             throw catchError("invalid request", 422)
@@ -323,6 +322,10 @@ export const getPickUpSchedules = async (
 ) => {
     const { next: nextPage = "", prev = "", limit = 10 } = req.query
 
+    const { range } = req.query // current_day | current_week | current_month
+
+    const dateFilter = getDateRange(range as string)
+
     try {
         let schedules = await new PickUpScheduleService({}).findAll(
             {
@@ -330,6 +333,7 @@ export const getPickUpSchedules = async (
                 ...(status && { status }),
                 ...(driverId && { driverId }),
                 ...(userId && { userId }),
+                ...dateFilter,
             },
             Number(limit),
             nextPage as string,
@@ -355,9 +359,14 @@ export const countPickUpSchedules = async (
     userId?: string
 ) => {
     try {
+        const { range } = req.query // current_day | current_week | current_month
+
+        const dateFilter = getDateRange(range as string)
+
         let total = await new PickUpScheduleService({}).count({
             ...(driverId && { driverId }),
             ...(userId && { userId }),
+            ...dateFilter,
         })
 
         return res.status(200).json(

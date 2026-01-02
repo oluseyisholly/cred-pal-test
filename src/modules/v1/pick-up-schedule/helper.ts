@@ -49,35 +49,33 @@ export async function createScheduleItems(
 }
 
 export const includeStatement = [
-    {
-        model: db.User,
-        as: "user",
-        attributes: ["firstName", "lastName"],
-        required: false,
-    },
-    {
-        model: db.Driver,
-        as: "driver",
-        attributes: ["firstName", "lastName"],
-        required: false,
-    },
-    {
-        model: db.PickUpScheduleItem,
-        as: "pickUpScheduleItems",
-        attributes: [
-            "creditPerItem",
-            "item",
-            "quantity",
-            [
-                db.sequelize.literal(
-                    `"pickUpScheduleItems"."quantity" * "pickUpScheduleItems"."creditPerItem"`
-                ),
-                "totalCredit",
-            ],
-        ],
-        required: false,
-    },
-]
+  {
+    model: db.User,
+    as: "user",
+    attributes: ["firstName", "lastName"],
+  },
+  {
+    model: db.Driver,
+    as: "driver",
+    attributes: ["firstName", "lastName"],
+  },
+  {
+    model: db.PickUpScheduleItem,
+    as: "pickUpScheduleItems",
+    separate: true,
+    attributes: [
+      "creditPerItem",
+      "item",
+      "quantity",
+      [
+        db.sequelize.literal(
+          `"zold_pickup_schedule_items"."quantity" * "zold_pickup_schedule_items"."creditPerItem"`
+        ),
+        "totalCredit",
+      ],
+    ],
+  },
+];
 
 export const groupStatement = {
     include: [
