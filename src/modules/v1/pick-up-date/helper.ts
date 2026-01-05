@@ -4,7 +4,7 @@ import { Request } from "express"
 import { Op, Transaction } from "sequelize"
 import PickUpTimeService from "../pick-up-time/service"
 import { catchError } from "../../common/utils"
-import { IPickUpDate, IPickUpTime } from "../../../types"
+import { IPickUpDate, IPickUpTime, timeRange } from "../../../types"
 
 export const composeFilter = (req: Request) => {
     const { firstName, lastName, email, city, country } = req.query
@@ -20,15 +20,16 @@ export const composeFilter = (req: Request) => {
 }
 
 export async function createPickUpTimesForDate(
-    items: string[],
+    items: timeRange[],
     existingDate: IPickUpDate,
     t: Transaction
 ) {
     // Attach pickupDateId to each item
 
 
-    const _items: Partial<IPickUpTime>[] = items.map(time => ({
+    const _items: Partial<IPickUpTime>[] = items.map(({time, latestTime}) => ({
         time,
+        latestTime,
         pickupDateId: existingDate?.id,
     }))
 

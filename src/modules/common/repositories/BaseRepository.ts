@@ -78,7 +78,7 @@ class BaseRepository<T> {
             subQuery: false,
         })
     }
-    
+
     public async countDocuments(
         fromDate?: string,
         toDate?: string
@@ -110,6 +110,30 @@ class BaseRepository<T> {
             raw: true,
             ...options,
         })
+    }
+    
+    public async sum(
+        field: keyof T,
+        params?: WhereOptions<Partial<T>>,
+        fromDate?: string,
+        toDate?: string
+    ): Promise<number> {
+        const result = await this.model.sum(field as string, {
+            where: {
+                ...this.finderOptions,
+                ...(params || {}),
+                ...(fromDate && toDate
+                    ? {
+                          createdAt: {
+                              [Op.gte]: new Date(fromDate),
+                              [Op.lt]: addDays(new Date(toDate), 1),
+                          },
+                      }
+                    : {}),
+            },
+        })
+
+        return result || 0
     }
 
     public async count(

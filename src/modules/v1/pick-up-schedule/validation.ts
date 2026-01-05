@@ -11,6 +11,9 @@ export const createSchema = z.object({
     }),
     pickUpTime: z.string(), // "14:30"
 
+    latestPickUpTime: z.string(), // "14:30"
+
+
     address: z.string().min(3, "Address is too short"),
 
     // status: z.nativeEnum(ScheduleStatus).optional(),

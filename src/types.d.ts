@@ -28,7 +28,7 @@ import Role from "./database/postgres/models/role"
 import PickUpSchedule from "./database/postgres/models/pick-up-schedule"
 import PickupDate from "./database/postgres/models/pickUpDate"
 import PickUpTime from "./database/postgres/models/pickUpTime"
-import { ScheduleStatus } from "./enums"
+import { PickUpProgressStatus, ScheduleStatus } from "./enums"
 import User from "./database/postgres/models/user"
 import Driver from "./database/postgres/models/driver"
 
@@ -82,10 +82,15 @@ export interface IPickUpSchedule extends DefaultAttributes {
     driverId?: string // assigned driver (optional until assignment)
 
     pickUpDate: Date // scheduled date
-    pickUpTime: string // scheduled start time e.g., "15:00"
+    pickUpTime: string // sc    heduled start time e.g., "15:00"
+    latestPickUpTime: string
     address: string // pickup location
 
     status: ScheduleStatus
+
+    itemSnap?: string
+
+    altStatus: PickUpProgressStatus
     latitude: number
     longitude: number
     pickUpCode: string
@@ -114,6 +119,12 @@ export interface IPickUpTime extends DefaultAttributes {
     time: string
     isAvailable: boolean
     pickupDateId: string
+    latestTime: string
+}
+
+export interface timeRange {
+    time: string
+    latestTime: string
 }
 
 export interface ICreditTransaction extends DefaultAttributes {
@@ -121,8 +132,9 @@ export interface ICreditTransaction extends DefaultAttributes {
     pickUpId: string
     type: string
     status: string
+    documentUrl?: string
     amount: number
-    reason: string
+    details: string
 }
 export interface IPickUpDate extends DefaultAttributes {
     id: string

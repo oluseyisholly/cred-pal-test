@@ -1,11 +1,12 @@
 /** @format */
 
 import { Request, Response, NextFunction } from "express"
-import { catchError, success } from "../../common/utils"
+import { catchError, getDateRange, success } from "../../common/utils"
 import PickUpScheduleService from "./service"
 import {
     composeFilter,
     createScheduleItems,
+    getRangeQueries,
     groupStatement,
     includeStatement,
 } from "./helper"
@@ -13,13 +14,14 @@ import db from "../../../database/postgres/models"
 import {
     CreditTransactionStatus,
     CreditTransactionType,
+    PickUpProgressStatus,
     ScheduleStatus,
 } from "../../../enums"
 import { IPickUpSchedule, IPickUpScheduleItem } from "../../../types"
 import { generateSimpleCode } from "../../common/utils/helpers"
 import PickUpScheduleItemService from "../pick-up-schedule-item/service"
 import PickUpAddressService from "../pickUpAddress/service"
-import { transact } from "../credit-transaction/controller"
+import { transact, updateUserWallet } from "../credit-transaction/controller"
 
 /**
  * Create a new PickUp Schedule
@@ -34,8 +36,10 @@ export const createPickUpSchedule = async (
     try {
         const { items, ...rest } = req.body
 
+        const userId = req.user?.id as string
+
         const existingAddress = await new PickUpAddressService({
-            userId: req.user?.id,
+            userId,
             latitude: req.body.latitude,
             longitude: req.body.longitude,
             addressLine: req.body.address,
@@ -45,7 +49,7 @@ export const createPickUpSchedule = async (
             .create(
                 {
                     ...rest,
-                    userId: req.user?.id,
+                    userId,
                     pickUpCode: generateSimpleCode(8),
                 } as IPickUpSchedule,
                 t
@@ -63,7 +67,7 @@ export const createPickUpSchedule = async (
 
         if (!existingAddress) {
             await new PickUpAddressService({}).create({
-                userId: req.user?.id as string,
+                userId,
                 latitude: req.body.latitude,
                 longitude: req.body.longitude,
                 addressLine: req.body.address,
@@ -74,7 +78,7 @@ export const createPickUpSchedule = async (
 
         return res
             .status(200)
-            .json(success("Pickup schedule created successfully", req.body))
+            .json(success("Pickup schedule created successfully", schedule))
     } catch (error) {
         await t.rollback()
 
@@ -177,6 +181,8 @@ export const completePickUpSchedule = async (
 ) => {
     const { id } = req.params
 
+    const t = await db.sequelize.transaction()
+
     try {
         const pickUp = (await new PickUpScheduleService({ id }).findOne(
             includeStatement as any,
@@ -189,20 +195,28 @@ export const completePickUpSchedule = async (
         }
 
         const service = new PickUpScheduleService({ id })
-        const updatedSchedule = await service.update({
-            status: ScheduleStatus.Completed,
-        })
+        const updatedSchedule = await service.update(
+            {
+                status: ScheduleStatus.Completed,
+                altStatus: PickUpProgressStatus.successful,
+            },
+            t
+        )
 
-        console.log(pickUp.id)
         //credit wallets of user here for items picked up
-        await transact(
+        const newBalance = await transact(
             pickUp.userId,
             Number((pickUp as any).dataValues.grandTotalCredit),
-            CreditTransactionType.Earned,
-            CreditTransactionStatus.Completed,
+            CreditTransactionType.Credit,
+            CreditTransactionStatus.Success,
             `Credits for pick up code ${pickUp.pickUpCode}`,
+            t,
             pickUp.id
         )
+
+        await updateUserWallet(pickUp.userId, newBalance, t)
+
+        await t.commit()
 
         return res
             .status(200)
@@ -213,6 +227,38 @@ export const completePickUpSchedule = async (
                 )
             )
     } catch (error) {
+        console.log(error)
+        await t.rollback()
+        next(error)
+    }
+}
+
+export const arrivePickUpSchedule = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    const { id } = req.params
+
+    try {
+        const pickUp = await new PickUpScheduleService({ id }).findOne()
+
+        if (!pickUp || pickUp.altStatus !== PickUpProgressStatus.accepted) {
+            throw catchError("invalid request", 422)
+        }
+
+        const service = new PickUpScheduleService({ id })
+        const updatedSchedule = await service.update({
+            altStatus: PickUpProgressStatus.driver_arrived,
+        })
+
+        return res
+            .status(200)
+            .json(
+                success("Pickup schedule updated successfully", updatedSchedule)
+            )
+    } catch (error) {
+        console.log(error)
         next(error)
     }
 }
@@ -277,6 +323,10 @@ export const getPickUpSchedules = async (
 ) => {
     const { next: nextPage = "", prev = "", limit = 10 } = req.query
 
+    const { range } = req.query // current_day | current_week | current_month
+
+    const dateFilter = getDateRange(range as string)
+
     try {
         let schedules = await new PickUpScheduleService({}).findAll(
             {
@@ -284,6 +334,7 @@ export const getPickUpSchedules = async (
                 ...(status && { status }),
                 ...(driverId && { driverId }),
                 ...(userId && { userId }),
+                ...dateFilter,
             },
             Number(limit),
             nextPage as string,
@@ -301,6 +352,42 @@ export const getPickUpSchedules = async (
     }
 }
 
+export const pickUpPercentageDifference = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    try {
+        const { range } = req.query // current_day | current_week | current_month
+
+        const rangeQueries = getRangeQueries(range as string)
+
+        const currentDateFilter = getDateRange(rangeQueries.current as string)
+        const previousDateFilter = getDateRange(rangeQueries.previous as string)
+
+        let currentTotal = await new PickUpScheduleService({}).count({
+            ...currentDateFilter,
+        })
+
+        let previousTotal = await new PickUpScheduleService({}).count({
+            ...previousDateFilter,
+        })
+
+        console.log(currentTotal, previousTotal)
+
+        const percentageChange =
+            (((currentTotal - previousTotal) / previousTotal) * 100)
+
+        return res.status(200).json(
+            success("Pickup schedules counted successfully", {
+                percentageChange,
+            })
+        )
+    } catch (error) {
+        next(error)
+    }
+}
+
 export const countPickUpSchedules = async (
     req: Request,
     res: Response,
@@ -309,9 +396,14 @@ export const countPickUpSchedules = async (
     userId?: string
 ) => {
     try {
+        const { range } = req.query // current_day | current_week | current_month
+
+        const dateFilter = getDateRange(range as string)
+
         let total = await new PickUpScheduleService({}).count({
             ...(driverId && { driverId }),
             ...(userId && { userId }),
+            ...dateFilter,
         })
 
         return res.status(200).json(
