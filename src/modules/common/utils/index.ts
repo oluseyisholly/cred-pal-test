@@ -13,9 +13,13 @@ import {
     endOfMonth,
     startOfYear,
     endOfYear,
-} from "date-fns"
+    subYears,
+    subMonths,
+    subDays,
+    subWeeks
+} from "date-fns";
+import { Op } from "sequelize";
 
-import { Op } from "sequelize"
 
 export const catchError: CreateErr = (
     message,
@@ -213,49 +217,108 @@ export const emptyPagination = {
 }
 
 export const getDateRange = (range?: string) => {
-    if (!range) return {}
+  if (!range) return {}
 
-    const now = new Date()
+  const now = new Date()
 
-    console.log(now);
-
-    console.log("Local:", new Date().toString())
-    console.log("UTC  :", new Date().toISOString())
-
-    switch (range) {
-        case "current_day":
-            console.log(startOfDay(now), endOfDay(now))
-            return {
-                createdAt: {
-                    [Op.between]: [startOfDay(now), endOfDay(now)],
-                },
-            }
-
-        case "current_week":
-            return {
-                createdAt: {
-                    [Op.between]: [
-                        startOfWeek(now, { weekStartsOn: 1 }),
-                        endOfWeek(now, { weekStartsOn: 1 }),
-                    ],
-                },
-            }
-
-        case "current_month":
-            return {
-                createdAt: {
-                    [Op.between]: [startOfMonth(now), endOfMonth(now)],
-                },
-            }
-
-        case "current_year":
-            return {
-                createdAt: {
-                    [Op.between]: [startOfYear(now), endOfYear(now)],
-                },
-            }
-
-        default:
-            return {}
+  switch (range) {
+    // -------- DAY --------
+    case 'current_day': {
+      return {
+        createdAt: {
+          [Op.between]: [
+            startOfDay(now),
+            endOfDay(now),
+          ],
+        },
+      }
     }
+
+    case 'previous_day': {
+      const prevDay = subDays(now, 1)
+      return {
+        createdAt: {
+          [Op.between]: [
+            startOfDay(prevDay),
+            endOfDay(prevDay),
+          ],
+        },
+      }
+    }
+
+    // -------- WEEK --------
+    case 'current_week': {
+      return {
+        createdAt: {
+          [Op.between]: [
+            startOfWeek(now, { weekStartsOn: 1 }),
+            endOfWeek(now, { weekStartsOn: 1 }),
+          ],
+        },
+      }
+    }
+
+    case 'previous_week': {
+      const prevWeek = subWeeks(now, 1)
+      return {
+        createdAt: {
+          [Op.between]: [
+            startOfWeek(prevWeek, { weekStartsOn: 1 }),
+            endOfWeek(prevWeek, { weekStartsOn: 1 }),
+          ],
+        },
+      }
+    }
+
+    // -------- MONTH --------
+    case 'current_month': {
+      return {
+        createdAt: {
+          [Op.between]: [
+            startOfMonth(now),
+            endOfMonth(now),
+          ],
+        },
+      }
+    }
+
+    case 'previous_month': {
+      const prevMonth = subMonths(now, 1)
+      return {
+        createdAt: {
+          [Op.between]: [
+            startOfMonth(prevMonth),
+            endOfMonth(prevMonth),
+          ],
+        },
+      }
+    }
+
+    // -------- YEAR --------
+    case 'current_year': {
+      return {
+        createdAt: {
+          [Op.between]: [
+            startOfYear(now),
+            endOfYear(now),
+          ],
+        },
+      }
+    }
+
+    case 'previous_year': {
+      const prevYear = subYears(now, 1)
+      return {
+        createdAt: {
+          [Op.between]: [
+            startOfYear(prevYear),
+            endOfYear(prevYear),
+          ],
+        },
+      }
+    }
+
+    default:
+      return {}
+  }
 }

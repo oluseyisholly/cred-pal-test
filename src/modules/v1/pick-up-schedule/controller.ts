@@ -6,6 +6,7 @@ import PickUpScheduleService from "./service"
 import {
     composeFilter,
     createScheduleItems,
+    getRangeQueries,
     groupStatement,
     includeStatement,
 } from "./helper"
@@ -346,6 +347,42 @@ export const getPickUpSchedules = async (
         return res
             .status(200)
             .json(success("Pickup schedules fetched successfully", schedules))
+    } catch (error) {
+        next(error)
+    }
+}
+
+export const pickUpPercentageDifference = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    try {
+        const { range } = req.query // current_day | current_week | current_month
+
+        const rangeQueries = getRangeQueries(range as string)
+
+        const currentDateFilter = getDateRange(rangeQueries.current as string)
+        const previousDateFilter = getDateRange(rangeQueries.previous as string)
+
+        let currentTotal = await new PickUpScheduleService({}).count({
+            ...currentDateFilter,
+        })
+
+        let previousTotal = await new PickUpScheduleService({}).count({
+            ...previousDateFilter,
+        })
+
+        console.log(currentTotal, previousTotal)
+
+        const percentageChange =
+            (((currentTotal - previousTotal) / previousTotal) * 100)
+
+        return res.status(200).json(
+            success("Pickup schedules counted successfully", {
+                percentageChange,
+            })
+        )
     } catch (error) {
         next(error)
     }

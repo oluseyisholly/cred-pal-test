@@ -30,6 +30,11 @@ export default function PickUpTime(sequelize: Sequelize) {
                 allowNull: false,
                 type: DataTypes.STRING, // e.g. "09:00" or "14:30"
             },
+
+            latestTime: {
+                allowNull: false,
+                type: DataTypes.STRING,
+            },
             isAvailable: {
                 type: DataTypes.BOOLEAN,
                 defaultValue: true,

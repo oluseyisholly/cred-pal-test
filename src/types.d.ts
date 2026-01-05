@@ -82,10 +82,13 @@ export interface IPickUpSchedule extends DefaultAttributes {
     driverId?: string // assigned driver (optional until assignment)
 
     pickUpDate: Date // scheduled date
-    pickUpTime: string // scheduled start time e.g., "15:00"
+    pickUpTime: string // sc    heduled start time e.g., "15:00"
+    latestPickUpTime: string
     address: string // pickup location
 
     status: ScheduleStatus
+
+    itemSnap?: string
 
     altStatus: PickUpProgressStatus
     latitude: number
@@ -116,6 +119,12 @@ export interface IPickUpTime extends DefaultAttributes {
     time: string
     isAvailable: boolean
     pickupDateId: string
+    latestTime: string
+}
+
+export interface timeRange {
+    time: string
+    latestTime: string
 }
 
 export interface ICreditTransaction extends DefaultAttributes {
