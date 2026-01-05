@@ -48,6 +48,7 @@
     "express": "^5.1.0",
     "express-fileupload": "^1.4.0",
     "express-rate-limit": "^5.5.0",
+    "firebase-admin": "^13.6.0",
     "helmet": "^4.6.0",
     "jose": "^4.13.1",
     "json-2-csv": "^5.5.9",
