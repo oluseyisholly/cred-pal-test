@@ -98,7 +98,7 @@ export const getAllPickUpDates = async (
                 {
                     model: db.PickUpTime,
                     as: "pickUpTimes",
-                    attributes: ["time", "isAvailable"],
+                    attributes: ["time", "isAvailable", "latestTime"],
                     required: false,
                 },
             ]
