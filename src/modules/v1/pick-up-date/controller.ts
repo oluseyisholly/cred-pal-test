@@ -5,7 +5,7 @@ import { catchError, emptyPagination, success } from "../../common/utils"
 import PickUpDateService from "./service"
 import { composeFilter, createPickUpTimesForDate } from "./helper"
 import db from "../../../database/postgres/models"
-import { IPickUpDate } from "../../../types"
+import { IPickUpDate, timeRange } from "../../../types"
 import { Op } from "sequelize"
 import { startOfDay } from "date-fns"
 import PickUpTimeService from "../pick-up-time/service"
@@ -33,7 +33,7 @@ export const createPickUpDate = async (
                     throw catchError("Error processing request")
                 })
         }
-        await createPickUpTimesForDate(items as string[], existingDate, t)
+        await createPickUpTimesForDate(items as timeRange[], existingDate, t)
 
         await t.commit()
 

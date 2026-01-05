@@ -6,19 +6,7 @@ import { IPickUpSchedule, IPickUpScheduleItem } from "../../../types"
 import PickUpScheduleItemService from "../pick-up-schedule-item/service"
 import { catchError } from "../../common/utils"
 import db from "../../../database/postgres/models"
-
-export const composeFilter = (req: Request) => {
-    const { firstName, lastName, email, city, country } = req.query
-    const filter = []
-
-    if (firstName) filter.push({ [Op.iLike]: `%${String(firstName)}%` })
-    if (lastName) filter.push({ [Op.iLike]: `%${String(lastName)}%` })
-    if (email) filter.push({ [Op.iLike]: `%${String(email)}%` })
-    if (city) filter.push({ [Op.iLike]: `%${String(city)}%` })
-    if (country) filter.push({ [Op.iLike]: `%${String(country)}%` })
-
-    return filter
-}
+import { endOfDay, startOfDay } from "date-fns"
 
 export async function createScheduleItems(
     items: Partial<IPickUpScheduleItem>[],
@@ -49,33 +37,33 @@ export async function createScheduleItems(
 }
 
 export const includeStatement = [
-  {
-    model: db.User,
-    as: "user",
-    attributes: ["firstName", "lastName"],
-  },
-  {
-    model: db.Driver,
-    as: "driver",
-    attributes: ["firstName", "lastName"],
-  },
-  {
-    model: db.PickUpScheduleItem,
-    as: "pickUpScheduleItems",
-    separate: true,
-    attributes: [
-      "creditPerItem",
-      "item",
-      "quantity",
-      [
-        db.sequelize.literal(
-          `"zold_pickup_schedule_items"."quantity" * "zold_pickup_schedule_items"."creditPerItem"`
-        ),
-        "totalCredit",
-      ],
-    ],
-  },
-];
+    {
+        model: db.User,
+        as: "user",
+        attributes: ["firstName", "lastName"],
+    },
+    {
+        model: db.Driver,
+        as: "driver",
+        attributes: ["firstName", "lastName"],
+    },
+    {
+        model: db.PickUpScheduleItem,
+        as: "pickUpScheduleItems",
+        separate: true,
+        attributes: [
+            "creditPerItem",
+            "item",
+            "quantity",
+            [
+                db.sequelize.literal(
+                    `"zold_pickup_schedule_items"."quantity" * "zold_pickup_schedule_items"."creditPerItem"`
+                ),
+                "totalCredit",
+            ],
+        ],
+    },
+]
 
 export const groupStatement = {
     include: [
@@ -88,4 +76,78 @@ export const groupStatement = {
             "grandTotalCredit",
         ],
     ],
+}
+
+export const getRangeQueries = (range: string) => {
+    switch (range) {
+        case "day": {
+            return {
+                current: "current_day",
+                previous: "previous_day",
+            }
+        }
+
+        case "week": {
+            return {
+                current: "current_week",
+                previous: "previous_week",
+            }
+        }
+
+        case "month": {
+            return {
+                current: "current_month",
+                previous: "previous_month",
+            }
+        }
+
+        case "year": {
+            return {
+                current: "current_year",
+                previous: "previous_year",
+            }
+        }
+
+        default: {
+            return {}
+        }
+    }
+}
+
+export const composeFilter = (req: Request) => {
+    const { search, fromDate, toDate } = req.query
+
+    let filterConditions = {}
+
+    if (search) {
+        filterConditions = {
+            ...filterConditions,
+            [Op.or]: [
+                {
+                    "$user.firstName$": {
+                        [Op.iLike]: `%${search}%`,
+                    },
+                },
+                {
+                    "$user.lastName$": {
+                        [Op.iLike]: `%${search}%`,
+                    },
+                },
+            ],
+        }
+    }
+
+    if (fromDate && toDate) {
+        filterConditions = {
+            ...filterConditions,
+            createdAt: {
+                [Op.between]: [
+                    startOfDay(new Date(fromDate as string)),
+                    endOfDay(new Date(toDate as string)),
+                ],
+            },
+        }
+    }
+
+    return filterConditions
 }

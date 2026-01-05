@@ -10,6 +10,8 @@ import UserService from "../users/service"
 import { Transaction, WhereOptions } from "sequelize"
 import db from "../../../database/postgres/models"
 import { UploadedFile } from "express-fileupload"
+import { composeFilter, includeStatement } from "./helper"
+import { getRangeQueries } from "../pick-up-schedule/helper"
 
 export const getCreditTransactions = async (
     req: Request,
@@ -21,6 +23,7 @@ export const getCreditTransactions = async (
 
     try {
         const filters: WhereOptions<Partial<ICreditTransaction>> = {
+            ...composeFilter(req),
             ...(userId && { userId }),
             ...(status && { status: String(status) }),
         }
@@ -30,7 +33,8 @@ export const getCreditTransactions = async (
             Number(limit),
             nextPage as string,
             prev as string,
-            undefined
+            undefined,
+            includeStatement
         )
 
         return res
@@ -49,6 +53,42 @@ export const getUsersCreditTransactions = async (
     const userId = req.user.id
 
     return getCreditTransactions(req, res, next, userId)
+}
+
+export const creditPercentageDifference = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    try {
+        const { range } = req.query // current_day | current_week | current_month
+
+        const rangeQueries = getRangeQueries(range as string)
+
+        const currentDateFilter = getDateRange(rangeQueries.current as string)
+        const previousDateFilter = getDateRange(rangeQueries.previous as string)
+
+        let currentTotal = await new CreditTransactionService({
+            ...currentDateFilter,
+            type: CreditTransactionType.Credit,
+        }).sum("amount")
+
+        let previousTotal = await new CreditTransactionService({
+            ...previousDateFilter,
+            type: CreditTransactionType.Credit,
+        }).sum("amount")
+
+        const percentageChange =
+            ((currentTotal - previousTotal) / previousTotal) * 100
+
+        return res.status(200).json(
+            success("successful", {
+                percentageChange,
+            })
+        )
+    } catch (error) {
+        next(error)
+    }
 }
 
 export const finalizePayout = async (
@@ -123,6 +163,26 @@ export const finalizePayout = async (
         })
     } catch (error) {
         await t.rollback()
+        next(error)
+    }
+}
+
+export const getCreditTransaction = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    const { id } = req.params
+    try {
+        const service = new CreditTransactionService({ id })
+        const transaction = await service.findOne(includeStatement as any)
+
+        if (!transaction) throw catchError("transaction not found", 404)
+
+        return res
+            .status(200)
+            .json(success("Pickup schedule fetched successfully", transaction))
+    } catch (error) {
         next(error)
     }
 }
@@ -282,7 +342,9 @@ export const totalBalance = async (
 
         const dateFilter = getDateRange(range as string)
 
-        const total = await new UserService({...dateFilter}).sum("creditBalance")
+        const total = await new UserService({ ...dateFilter }).sum(
+            "creditBalance"
+        )
 
         return res.status(200).json(
             success("Total balance of all users fetched successfully", {

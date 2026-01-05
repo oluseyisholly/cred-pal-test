@@ -2,9 +2,11 @@
 
 import { Router } from "express"
 import {
+    creditPercentageDifference,
     finalizePayout,
     getAllCreditTransactions,
     getBalance,
+    getCreditTransaction,
     getUsersCreditTransactions,
     initiatePayout,
     totalBalance,
@@ -21,6 +23,8 @@ creditTransactionRouter.get("/", getAllCreditTransactions)
 creditTransactionRouter.get("/user", getUsersCreditTransactions)
 creditTransactionRouter.get("/user/balance", getBalance)
 creditTransactionRouter.get("/balance", totalBalance)
+creditTransactionRouter.get("/percentage-change", creditPercentageDifference)
+
 
 creditTransactionRouter.post(
     "/user/initiate",
@@ -29,5 +33,7 @@ creditTransactionRouter.post(
 )
 
 creditTransactionRouter.post("/user/:id/finalize", finalizePayout)
+
+creditTransactionRouter.get("/:id", getCreditTransaction)
 
 export default creditTransactionRouter
