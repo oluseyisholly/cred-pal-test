@@ -51,6 +51,7 @@ export const addressSchema = z.object({
 })
 
 export const loginSchema = z.object({
+    token: z.string().optional(),
     email: z.string({ required_error: "Enter a valid email" }).email(),
     password: z
         .string({ required_error: "Phone Number is required" })

@@ -241,7 +241,7 @@ interface IUser extends DefaultAttributes {
     lastLoginDate: Date
     profilePhoto?: string
     defaultAddress: Record<string, string>
-    meta: Record<string, any>
+    meta: Record<string, any> // push notification token in meta
     creditBalance: number
 }
 

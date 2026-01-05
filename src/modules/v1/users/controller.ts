@@ -37,7 +37,7 @@ export const login = async (
     res: Response,
     next: NextFunction
 ) => {
-    const { countryCode, phoneNumber } = req.body
+    const { countryCode, phoneNumber, token } = req.body
     try {
         const otp = generateOTP()
         const user = await new UserService({
@@ -49,7 +49,7 @@ export const login = async (
         if (!user) throw catchError("incorrect detail", 400)
 
         await new UserService({ id: user.id }).update({
-            meta: { ...user.meta, otp },
+            meta: { ...user.meta, otp, ...(token && { token }) },
         })
 
         return res.status(200).json(success("User login successfully", {}))

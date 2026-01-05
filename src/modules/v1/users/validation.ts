@@ -44,6 +44,7 @@ export const addressSchema = z.object({
 })
 
 export const loginSchema = z.object({
+    token: z.string().optional(),
     countryCode: z.string({ required_error: "Enter a valid country code" }),
     phoneNumber: z
         .string({ required_error: "Phone Number is required" })

@@ -42,7 +42,7 @@ export const login = async (
     res: Response,
     next: NextFunction
 ) => {
-    const { email, password } = req.body
+    const { email, password, token: pushToken } = req.body
     try {
         const user = await new DriverService({
             email,
@@ -52,6 +52,10 @@ export const login = async (
         if (!user) throw catchError("Email/Password is incorrect", 400)
         if (!matchPassword(password, user.password)){
             throw catchError("Email/Password is incorrect", 400)
+        }
+
+        if (pushToken && user.meta.token !== pushToken) {
+            await new DriverService({ id: user.id }).update({ meta: { ...user.meta, token: pushToken } })
         }
 
         const token = await tokenize({
