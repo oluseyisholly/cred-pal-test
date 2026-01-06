@@ -22,7 +22,6 @@ import { generateSimpleCode } from "../../common/utils/helpers"
 import PickUpScheduleItemService from "../pick-up-schedule-item/service"
 import PickUpAddressService from "../pickUpAddress/service"
 import { transact, updateUserWallet } from "../credit-transaction/controller"
-import { promise } from "zod"
 
 /**
  * Create a new PickUp Schedule
