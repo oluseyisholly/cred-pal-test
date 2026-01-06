@@ -22,21 +22,24 @@ export const composeFilter = (req: Request) => {
 export async function createPickUpTimesForDate(
     items: timeRange[],
     existingDate: IPickUpDate,
+    districtId: string,
     t: Transaction
 ) {
     // Attach pickupDateId to each item
 
-
-    const _items: Partial<IPickUpTime>[] = items.map(({time, latestTime}) => ({
-        time,
-        latestTime,
-        pickupDateId: existingDate?.id,
-    }))
+    const _items: Partial<IPickUpTime>[] = items.map(
+        ({ time, latestTime }) => ({
+            time,
+            latestTime,
+            pickupDateId: existingDate?.id,
+            districtId,
+        })
+    )
 
     // Sequential insertion with duplicate checking
     for (const item of _items) {
         // Check if the time already exists
-       
+
         const existing = await new PickUpTimeService(item).findOne()
 
         if (existing) {
@@ -45,9 +48,12 @@ export async function createPickUpTimesForDate(
 
         // Insert the new pickup time
         try {
-            await new PickUpTimeService({}).create({
-                ...item,
-            } as IPickUpTime, t)
+            await new PickUpTimeService({}).create(
+                {
+                    ...item,
+                } as IPickUpTime,
+                t
+            )
         } catch (e) {
             console.error(e)
             throw catchError("Error processing request", 500)

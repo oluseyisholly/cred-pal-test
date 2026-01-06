@@ -21,7 +21,7 @@ export const createPickUpDate = async (
     const t = await db.sequelize.transaction()
 
     try {
-        const { date, items } = req.body
+        const { date, items, districtId } = req.body
 
         let existingDate = await new PickUpDateService({ date }).findOne()
 
@@ -33,7 +33,12 @@ export const createPickUpDate = async (
                     throw catchError("Error processing request")
                 })
         }
-        await createPickUpTimesForDate(items as timeRange[], existingDate, t)
+        await createPickUpTimesForDate(
+            items as timeRange[],
+            existingDate,
+            districtId,
+            t
+        )
 
         await t.commit()
 
@@ -98,7 +103,12 @@ export const getAllPickUpDates = async (
                 {
                     model: db.PickUpTime,
                     as: "pickUpTimes",
-                    attributes: ["time", "isAvailable", "latestTime"],
+                    attributes: [
+                        "time",
+                        "isAvailable",
+                        "latestTime",
+                        "districtId",
+                    ],
                     required: false,
                 },
             ]
