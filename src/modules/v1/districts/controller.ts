@@ -8,7 +8,6 @@ import {
 import DistrictService from "./service"
 import { recordAudit } from "../audit-trails/controller"
 
-
 export const create = async (
     req: Request,
     res: Response,

@@ -45,14 +45,10 @@ type UploadFile = {
     mimetype: string
 }
 
-interface IDistrict {
+interface IDistrict  extends DefaultAttributes {
     districtNumber: number;
     romanNumeral: string;
-    name: string
-    id?: string
-    deletedAt?: string
-    createdAt?: string
-    updatedAt?: string
+    name: string    
 }
 interface IAdmin extends DefaultAttributes {
     roleId: string
