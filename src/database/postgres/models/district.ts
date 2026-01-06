@@ -32,7 +32,7 @@ export default function District(sequelize: Sequelize) {
                 type: DataTypes.INTEGER,
             },
             romanNumeral: {
-                allowNull: false,
+                allowNull: true,
                 type: DataTypes.STRING,
             },
             
