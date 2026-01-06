@@ -389,7 +389,9 @@ export const pickUpPercentageDifference = async (
 export const countPickUpSchedules = async (
     req: Request,
     res: Response,
-    next: NextFunction
+    next: NextFunction,
+    driverId?: string,
+    userId?: string
 ) => {
     try {
         const { range } = req.query // current_day | current_week | current_month
@@ -410,6 +412,8 @@ export const countPickUpSchedules = async (
         ])
 
         let total = await new PickUpScheduleService({}).count({
+            ...(driverId && { driverId }),
+            ...(userId && { userId }),
             ...dateFilter,
             ...currentDateFilter,
         })
