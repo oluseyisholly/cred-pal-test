@@ -71,6 +71,9 @@ export default function User(sequelize: Sequelize) {
             meta: {
                 type: DataTypes.JSONB,
             },
+            district: {
+                type: DataTypes.JSONB,
+            },
             defaultAddress: {
                 type: DataTypes.JSONB,
             },

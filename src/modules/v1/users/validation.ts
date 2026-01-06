@@ -8,6 +8,7 @@ import Postmark from "../../common/thirdParty/emails/postmark"
 import verifyEmail from "../../common/thirdParty/emails/templates/verifyEmail"
 import resetPasswordEmail from "../../common/thirdParty/emails/templates/resetPassword"
 import { hashPassword } from "../../common/hashings"
+import DistrictService from "../districts/service"
 
 export const createSchema = z.object({
     phoneNumber: z
@@ -16,6 +17,7 @@ export const createSchema = z.object({
         .max(15, "Phone number cannot exceed 15 digits")
         .regex(/^[0-9+\-\s()]+$/, "Phone number contains invalid characters"),
     countryCode: z.string().optional(),
+    districtId: z.string().optional(),
 })
 
 export const updateSchema = z.object({
@@ -24,6 +26,7 @@ export const updateSchema = z.object({
     email: z.string({ required_error: "Email is required" }),
     phoneNumber: z.string({ required_error: "Phone number is required" }),
     country: z.string().optional(),
+    districtId: z.string().optional(),
     defaultAddress: z
         .object({
             address: z.string({ required_error: "Enter address" }),
@@ -104,7 +107,7 @@ export const validateCreateRequest = async (
     _res: Response,
     next: NextFunction
 ) => {
-    const { phoneNumber, countryCode } = req.body
+    const { phoneNumber, countryCode, districtId } = req.body
     try {
         const user = await new UserService({
             phoneNumber,
@@ -112,6 +115,20 @@ export const validateCreateRequest = async (
         }).findOne()
 
         if (user) throw catchError("Email already in use")
+
+        if (districtId) {
+            const dist = await new DistrictService({ id: districtId }).findOne()
+            if (!dist)
+                throw catchError(
+                    "District not found. Select another district",
+                    404
+                )
+            req.body.district = {
+                name: dist.name,
+                id: dist.id,
+                number: dist.districtNumber,
+            }
+        }
 
         return next()
     } catch (error) {
@@ -124,7 +141,7 @@ export const validateUpdateRequest = async (
     _res: Response,
     next: NextFunction
 ) => {
-    const { phoneNumber, email } = req.body
+    const { phoneNumber, email, districtId } = req.body
     const { id } = req.query
     try {
         const [user, userWithEmail, userWithPhone] = await Promise.all([
@@ -140,6 +157,20 @@ export const validateUpdateRequest = async (
             throw catchError("Email already in use")
         if (userWithPhone && user.phoneNumber !== userWithPhone.phoneNumber)
             throw catchError("Phone Number already in use")
+
+        if (districtId) {
+            const dist = await new DistrictService({ id: districtId }).findOne()
+            if (!dist)
+                throw catchError(
+                    "District not found. Select another district",
+                    404
+                )
+            req.body.district = {
+                name: dist.name,
+                id: dist.id,
+                number: dist.districtNumber,
+            }
+        }
 
         req.params.id = String(id || req.user.id)
         return next()

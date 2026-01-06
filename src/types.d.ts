@@ -16,21 +16,9 @@ import {
     PaginateOptions,
     PaginationConnection,
 } from "sequelize-cursor-pagination"
-import PaymentTerm from "./database/postgres/models/payment-term"
 import { WhereOptions } from "sequelize"
-import Transaction from "./database/postgres/models/transaction"
-import Investor from "./database/postgres/models/user"
-import Admin from "./database/postgres/models/admin"
-import SubDistrict from "./database/postgres/models/sub-district"
-import District from "./database/postgres/models/district"
-import Request from "twilio/lib/http/request"
-import Role from "./database/postgres/models/role"
-import PickUpSchedule from "./database/postgres/models/pick-up-schedule"
-import PickupDate from "./database/postgres/models/pickUpDate"
-import PickUpTime from "./database/postgres/models/pickUpTime"
 import { PickUpProgressStatus, ScheduleStatus } from "./enums"
-import User from "./database/postgres/models/user"
-import Driver from "./database/postgres/models/driver"
+
 
 interface DefaultAttributes {
     id?: string
@@ -57,11 +45,15 @@ type UploadFile = {
     mimetype: string
 }
 
-interface IUser extends DefaultAttributes {
-    firstName: string
-    lastName: string
+interface IDistrict {
+    districtNumber: number;
+    romanNumeral: string;
+    name: string
+    id?: string
+    deletedAt?: string
+    createdAt?: string
+    updatedAt?: string
 }
-
 interface IAdmin extends DefaultAttributes {
     roleId: string
     name: string
@@ -149,25 +141,6 @@ type PaymentTerm = {
     termValue?: number
 }
 
-interface PlotDefaultAttributes {
-    id?: string
-    density: string
-    district: string
-    landUse: string
-    landPreference: string
-    publicDocument: string
-    images: string[]
-    description: string
-    reclaimationStartDate: Date
-    completionDate: Date
-    constructionStartDate: Date
-    paymentTerms: PaymentTerm[]
-    pricePerSqm: number
-
-    deletedAt?: string
-    createdAt?: string
-    updatedAt?: string
-}
 
 interface IPurchasedPlot extends DefaultAttributes {
     offerId: string
@@ -182,62 +155,6 @@ interface IPurchasedPlot extends DefaultAttributes {
     investor?: Partial<IUser>
 }
 
-interface IOffer extends Partial<PlotDefaultAttributes> {
-    subDistrictId: string
-    investorId: string
-    phase: string
-    status:
-        | "request"
-        | "accepted"
-        | "declined"
-        | "renegotiate"
-        | "approval"
-        | "approved"
-        | "expired"
-    sqmState: string | null //reserved, sold
-    plotDetails: {
-        numberOfPlots: number
-        sqmType: string
-    }[] //[{numberOfPlots: 2, sqmType: "625sqm"}]
-    // landSerialNo: string
-    offerDate: Date | null
-    dueDate: Date | null
-    numberOfPlots: number
-    totalSizeSqm: number
-    discountAdded: number
-    totalPurchasedPrice: number
-    hasMadePayment: boolean
-    offerDocument: string | null
-    pricePerSqm: number | null
-    subDistrict?: Partial<ISubDistrict>
-    investor?: Partial<IUser>
-    districtId?: string
-    meta?: Record<string, any>
-    offerNumber: string
-}
-
-interface ISubDistrict extends PlotDefaultAttributes {
-    districtId: string
-    soldPlots: number
-    totalSqm: number
-    availableSqm: number
-    pricePerSqm: number
-    status: string
-    plotType: string[]
-    districtData?: Partial<IDistrict>
-}
-interface IDistrict extends DefaultAttributes {
-    name: string
-    phase: string
-    totalSquareMeters: number
-    images: string[]
-    phaseId: string
-    landUse: string[]
-    landPreference: string[]
-    density: string[]
-    status?: "active" | "inactive"
-    description?: string
-}
 interface IPhase extends DefaultAttributes {
     title: string
 }
@@ -251,6 +168,7 @@ interface IUser extends DefaultAttributes {
     isActive: boolean
     verified: boolean
     lastLoginDate: Date
+    district: Record<string, string>
     profilePhoto?: string
     defaultAddress: Record<string, string>
     meta: Record<string, any> // push notification token in meta
