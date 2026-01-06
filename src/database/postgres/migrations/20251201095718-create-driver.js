@@ -62,6 +62,9 @@ module.exports = {
                     allowNull: true,
                     type: Sequelize.STRING,
                 },
+                defaultAddress: {
+                    type: Sequelize.JSONB,
+                },
                 meta: {
                     type: Sequelize.JSONB,
                 },

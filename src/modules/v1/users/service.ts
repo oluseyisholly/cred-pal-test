@@ -26,12 +26,13 @@ class UserService extends BaseRepository<IUser> {
     public getUser(user: IUser) {
         return {
             firstName: user.firstName,
-    lastName: user.lastName,
-    email: user.email,
-    phoneNumber: user.phoneNumber,
-    countryCode: user.countryCode,
-    isActive: user.isActive,
-    verified: user.verified,
+            lastName: user.lastName,
+            email: user.email,
+            defaultAddress: user.defaultAddress,
+            phoneNumber: user.phoneNumber,
+            countryCode: user.countryCode,
+            isActive: user.isActive,
+            verified: user.verified,
         }
     }
 }

@@ -24,9 +24,27 @@ export const updateSchema = z.object({
     email: z.string({ required_error: "Email is required" }),
     phoneNumber: z.string({ required_error: "Phone number is required" }),
     country: z.string().optional(),
+    defaultAddress: z
+        .object({
+            address: z.string({ required_error: "Enter address" }),
+            latitude: z.string({ required_error: "Enter latitude" }),
+            longitude: z.string({ required_error: "Enter longitude" }),
+        })
+        .optional(),
+})
+
+export const addressSchema = z.object({
+    defaultAddress: z
+        .object({
+            address: z.string({ required_error: "Enter address" }),
+            latitude: z.string({ required_error: "Enter latitude" }),
+            longitude: z.string({ required_error: "Enter longitude" }),
+        })
+        .optional(),
 })
 
 export const loginSchema = z.object({
+    token: z.string().optional(),
     countryCode: z.string({ required_error: "Enter a valid country code" }),
     phoneNumber: z
         .string({ required_error: "Phone Number is required" })
@@ -117,11 +135,31 @@ export const validateUpdateRequest = async (
             new UserService({ phoneNumber }).findOne(),
         ])
 
-        if (!user) throw catchError("Unknown Account", 404);
+        if (!user) throw catchError("Unknown Account", 404)
         if (userWithEmail && user.email !== userWithEmail.email)
-            throw catchError("Email already in use");
+            throw catchError("Email already in use")
         if (userWithPhone && user.phoneNumber !== userWithPhone.phoneNumber)
-            throw catchError("Phone Number already in use");
+            throw catchError("Phone Number already in use")
+
+        req.params.id = String(id || req.user.id)
+        return next()
+    } catch (error) {
+        next(error)
+    }
+}
+
+export const validateAddressRequest = async (
+    req: Request,
+    _res: Response,
+    next: NextFunction
+) => {
+    const { id } = req.user
+    try {
+        const user = await new UserService({
+            id: String(id),
+        }).findOne()
+
+        if (!user) throw catchError("Unknown Account", 404)
 
         req.params.id = String(id || req.user.id)
         return next()
@@ -227,7 +265,6 @@ export const validateChangePasswordRequest = async (
         }).findOne()
 
         if (!user) throw catchError("Unknown Account", 404)
-
 
         req.params.id = String(user.id)
         req.body = {

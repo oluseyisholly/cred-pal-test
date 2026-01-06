@@ -1,0 +1,14 @@
+/** @format */
+
+import admin from "firebase-admin"
+import { configs } from "../utils/config"
+
+admin.initializeApp({
+    credential: admin.credential.cert({
+        projectId: configs.FIREBASE_PROJECT_ID,
+        clientEmail: configs.FIREBASE_CLIENT_EMAIL,
+        privateKey: "-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQCffYWtJfTcKlOO\n8BX6Glih7qapMWwSIya05o7JlLakLl5DHr8U8NW+KR+LUc7OlPvTVSlDJRA9etWN\nnhko8npKmf/JfUzYACz4H69aQsj9Ao0SI2uwdKYb1rwV0dGbZ6Z2rhZkXesUz2/4\nPOEXlMjl+rtjlTui45K8jxu4xKR+3xggAEi3/DsNB1JHmOsfBjXZetV5oV5P1l/2\nE1PIoaspBoNDSpYWaX5UKnQwPQSZBz70sb21MF/Usj0wHuX9fOOObmEUwjhsh8bu\nbC2d9+cX7H4obQOHSlUQJi1tgkGlV5sQLBJ/e3cwCXmpbu1CEgc3MivJqygeRa1G\nyf1Rfg+3AgMBAAECggEACeoZpzvWzuDqtNYD57o/jEFzpszltPLucwxqD+nouKgR\nQAbnRfv6rYmM5nI9cuYcCXUfzYa+TbQXFmifk8YPCBguqG3bmwnXwczmb6v7Jo9E\nCb6d8SgvM0fUBV83snttA6+qwK598Js8kKfoLjkXjARcJcKfJG8VLhePV5sRxrkq\nV8V/NaKzHtS9sD1zKidEJcGtxWg7Th9NUwRhhFZbs00B43iIIoIA1BI0PkCqv5St\nvMobLC5t+BoyW9Q/Ecb83YP9jjAXxo5LMK2zNa4hx+bOySEVFznibuj+ZhFWySzi\norsbC5eU+LPq1bGXuYEFvtsnSt9t8/eadLdfY2tiAQKBgQDhKG/zX2I8TbwG7ArZ\nfcXLejpbk8FA+xoSHjQkDyHZGY0jaPxT5pyT1z3i1ARlBOw4Dl9G3hMUmJP6BjKz\nIGaTckvrTMHo1AB+162+VXF4LzwqE0tW8z5nrstbH6S6gEB2pkz11aZ3Ivuz2A7k\nfoVJK8f0NH0TspK8cYRhZPRbgQKBgQC1VlU0WRwlnD1P0f62CakVeihAJRb9YyZo\nl4t0C/MwFjdR/5rRxJdLYPWYvxH6bQ6Alia7UKrLY9IzM4/FZjHryiQGzIwwg2ki\ns8geYzWod0r9v23x7nioVbP38KGG/KTKM/kkCM2MygNe6hszbKlRV+T+BZ0f5SEB\nZvClbO3nNwKBgGOuGVHvingUGggee/cpnWWl6Swdz9LK2BHpWUAVivCoRTnGAt/K\nGsvA4N8I6iEm+sUeZ8PiESRvICPyloOC9qaUVVQImVhQcx+0sHCxNxj0IHioLhSC\nf8A7PEBNVApVOTTODwhO2/GmhTRrlLxH3w4z2cQdcLpFtnzC7M6JeT0BAoGAfsl0\nHXvIgEtzWuHak3DBtfCJQAAuyM+QRUTgDi1kxVRjLYPnvY8UsXGDhl7htRSXNTTG\ns+U85aRPjdkZRs2jTdcxxUczJaBb3BWTcBuxoq510mEMAEHaPuhdQpgOeBEhLveT\n1KwK+8sq/Cv3BMeOwv8PbsSCDZDouNA+pYs585UCgYBOeieAHPKNzberkqPLUi2Q\n5LHU6kVH096+YpfOZXoFvCSkFUAOfq3l+bLkE+IV7e4YAqi4WaiSBVwUCO78GFos\no8TdhLCX7c009mte70DHB3I5lqe7hYcEDPDjbPDBCaN7VsmwH4Ns0pxLtmIry527\nqtzgLi1QlNwSFLMsaIDRjA==\n-----END PRIVATE KEY-----\n",
+    }),
+})
+
+export default admin

@@ -2,13 +2,10 @@
 
 import { NextFunction, Request, Response } from "express"
 import { catchError, success, tokenize, generateOTP } from "../../common/utils"
-import {
-    composeFilter
-} from "./helper"
+import { composeFilter } from "./helper"
 import UserService from "./service"
 import { recordAudit } from "../audit-trails/controller"
 import JsonToCsvUtility from "../../common/utils/json.csv"
-
 
 export const create = async (
     req: Request,
@@ -16,18 +13,20 @@ export const create = async (
     next: NextFunction
 ) => {
     try {
-        const otp = generateOTP();
+        const otp = generateOTP()
 
-        const userClass = new UserService({});
+        const userClass = new UserService({})
         const user = await userClass.create({
             ...req.body,
             isActive: true,
-            meta: {              
+            meta: {
                 otp,
             },
         })
 
-        return res.status(200).json(success("User created successfully", userClass.getUser(user)))
+        return res
+            .status(200)
+            .json(success("User created successfully", userClass.getUser(user)))
     } catch (error: any) {
         next(error)
     }
@@ -38,7 +37,7 @@ export const login = async (
     res: Response,
     next: NextFunction
 ) => {
-    const { countryCode, phoneNumber } = req.body
+    const { countryCode, phoneNumber, token } = req.body
     try {
         const otp = generateOTP()
         const user = await new UserService({
@@ -50,8 +49,8 @@ export const login = async (
         if (!user) throw catchError("incorrect detail", 400)
 
         await new UserService({ id: user.id }).update({
-            meta: { ...user.meta, otp },
-        });        
+            meta: { ...user.meta, otp, ...(token && { token }) },
+        })
 
         return res.status(200).json(success("User login successfully", {}))
     } catch (error) {
@@ -73,23 +72,26 @@ export const verifyLogin = async (
         }).findOne()
 
         if (!user) throw catchError("incorrect detail", 400)
-            // check for otp time
-        if (user.meta.otp !== otp) throw catchError("Invalid OTP. Please check your sms", 400);
+        // check for otp time
+        if (user.meta.otp !== otp)
+            throw catchError("Invalid OTP. Please check your sms", 400)
 
         await new UserService({ id: user.id }).update({
             meta: { ...user.meta, otp: null },
-            ...(user.verified && { verified: true })
-        });
-        
+            ...(user.verified && { verified: true }),
+        })
+
         const payload = {
             isAdmin: false,
             id: user.id,
             email: user.email,
-            phoneNumber: user.phoneNumber
+            phoneNumber: user.phoneNumber,
         }
-        const token = await tokenize(payload);
+        const token = await tokenize(payload)
 
-        return res.status(200).json(success("User verified successfully", {}, { token }))
+        return res
+            .status(200)
+            .json(success("User verified successfully", {}, { token }))
     } catch (error) {
         next(error)
     }
@@ -110,9 +112,10 @@ export const update = async (
 
         const _User = await new UserService({
             id: req.user?.id || req.params.id,
-        }).update({ ...req.body,
-            ...(country && { meta: { ...user.meta, country } })
-         })
+        }).update({
+            ...req.body,
+            ...(country && { meta: { ...user.meta, country } }),
+        })
 
         if (req.admin?.id) {
             const obj = {
@@ -177,8 +180,9 @@ export const remove = async (
 }
 
 export const get = async (req: Request, res: Response, next: NextFunction) => {
-    try {        
-        if (!req.user && !req.params.id) throw catchError("You're not authorized");
+    try {
+        if (!req.user && !req.params.id)
+            throw catchError("You're not authorized")
         const user = await new UserService({
             id: String(req.user?.id || req.params.id),
         }).findOne()
@@ -206,7 +210,7 @@ export const fetch = async (
             limit as number,
             nextPage as string,
             prev as string,
-            [["createdAt", "DESC"]],
+            [["createdAt", "DESC"]]
         )
 
         return res.status(200).json(success("User fetch successfully", User))

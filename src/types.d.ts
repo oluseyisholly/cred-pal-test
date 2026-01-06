@@ -252,7 +252,8 @@ interface IUser extends DefaultAttributes {
     verified: boolean
     lastLoginDate: Date
     profilePhoto?: string
-    meta: Record<string, any>
+    defaultAddress: Record<string, string>
+    meta: Record<string, any> // push notification token in meta
     creditBalance: number
 }
 
@@ -268,6 +269,7 @@ interface IDriver extends DefaultAttributes {
     driverId: string
     lastLoginDate: Date
     profilePhoto?: string
+    defaultAddress: Record<string, string>
     meta: Record<string, any>
 }
 

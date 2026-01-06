@@ -19,6 +19,7 @@ class DriverService extends BaseRepository<IDriver> {
             countryCode: driver.countryCode,
             isActive: driver.isActive,
             verified: driver.verified,
+            defaultAddress: driver.defaultAddress
         }
     }
 }
