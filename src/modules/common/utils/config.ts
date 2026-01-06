@@ -47,6 +47,8 @@ export const configs = {
     YOUVERIFY_BASEURL: getEnv("YOUVERIFY_BASEURL"),
     MONNIFY_SECRET_KEY: getEnv("MONNIFY_SECRET_KEY"),
     NOTIFICATION_SERVICE_URL: getEnv("NOTIFICATION_SERVICE_URL"),
+    REVOLUT_BASEURL: getEnv("REVOLUT_BASEURL"),
+    REVOLUT_CLIENT_ID: getEnv("REVOLUT_CLIENT_ID"),
 }
 
 validateEnvs(Object.keys(configs))
