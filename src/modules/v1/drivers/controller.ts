@@ -1,37 +1,47 @@
 /** @format */
 
 import { NextFunction, Request, Response } from "express"
-import { catchError, success, tokenize, generateOTP } from "../../common/utils"
 import {
-    composeFilter
-} from "./helper"
+    catchError,
+    success,
+    tokenize,
+    generateOTP,
+    getDateRange,
+} from "../../common/utils"
+import { composeFilter } from "./helper"
 import DriverService from "./service"
 import { recordAudit } from "../audit-trails/controller"
 import { hashPassword, matchPassword } from "../../common/hashings"
-
+import { getRangeQueries } from "../pick-up-schedule/helper"
 
 export const create = async (
     req: Request,
     res: Response,
     next: NextFunction
 ) => {
-    const { firstName } = req.body;
+    const { firstName } = req.body
     try {
-        const otp = generateOTP();
+        const otp = generateOTP()
 
-        const userClass = new DriverService({});
-        const totalCount = await userClass.countDocuments();
+        const userClass = new DriverService({})
+        const totalCount = await userClass.countDocuments()
         const user = await userClass.create({
             ...req.body,
             isActive: true,
-            driverId: `ZT${Number(totalCount).toFixed(5).replace('.', '-')}`,
-            password: hashPassword(`${firstName}-${Math.floor(1000 + Math.random() * 9000)}`),
+            driverId: `ZT${Number(totalCount).toFixed(5).replace(".", "-")}`,
+            password: hashPassword(
+                `${firstName}-${Math.floor(1000 + Math.random() * 9000)}`
+            ),
             meta: {
                 otp,
             },
         })
 
-        return res.status(200).json(success("User created successfully", userClass.getDriver(user)))
+        return res
+            .status(200)
+            .json(
+                success("User created successfully", userClass.getDriver(user))
+            )
     } catch (error: any) {
         next(error)
     }
@@ -50,22 +60,25 @@ export const login = async (
         }).findOne()
 
         if (!user) throw catchError("Email/Password is incorrect", 400)
-        if (!matchPassword(password, user.password)){
+        if (!matchPassword(password, user.password)) {
             throw catchError("Email/Password is incorrect", 400)
         }
 
         if (pushToken && user.meta.token !== pushToken) {
-            await new DriverService({ id: user.id }).update({ meta: { ...user.meta, token: pushToken } })
+            await new DriverService({ id: user.id }).update({
+                meta: { ...user.meta, token: pushToken },
+            })
         }
 
         const token = await tokenize({
             isAdmin: false,
             isDriver: true,
             id: user.id,
-            
-        })     
+        })
 
-        return res.status(200).json(success("Driver login successfully", {}, { token }))
+        return res
+            .status(200)
+            .json(success("Driver login successfully", {}, { token }))
     } catch (error) {
         next(error)
     }
@@ -75,7 +88,7 @@ export const update = async (
     req: Request,
     res: Response,
     next: NextFunction
-) => {   
+) => {
     try {
         const driver = await new DriverService({
             id: req.user?.id || req.params.id,
@@ -162,7 +175,7 @@ export const fetch = async (
             limit as number,
             nextPage as string,
             prev as string,
-            [["createdAt", "DESC"]],
+            [["createdAt", "DESC"]]
         )
 
         return res.status(200).json(success("User fetch successfully", User))
@@ -171,19 +184,21 @@ export const fetch = async (
     }
 }
 
-export const get = async (
-    req: Request,
-    res: Response,
-    next: NextFunction
-) => {
-    const id = req.user?.id || req.query?.id;
+export const get = async (req: Request, res: Response, next: NextFunction) => {
+    const id = req.user?.id || req.query?.id
     try {
         const driverclass = new DriverService({ id: String(id) })
         const driver = await driverclass.findOne()
-        if (!driver) throw catchError("Profile does not exist");
+        if (!driver) throw catchError("Profile does not exist")
 
-
-        return res.status(200).json(success("Driver fetch successfully", driverclass.getDriver(driver)))
+        return res
+            .status(200)
+            .json(
+                success(
+                    "Driver fetch successfully",
+                    driverclass.getDriver(driver)
+                )
+            )
     } catch (error) {
         next(error)
     }
@@ -239,6 +254,52 @@ export const uploadProfilePhoto = async (
             success("Profile photo uploaded successfully", {
                 ...updatedUser,
                 profilePhoto: photoUrl,
+            })
+        )
+    } catch (error) {
+        next(error)
+    }
+}
+
+export const countDrivers = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+    driverId?: string,
+    userId?: string
+) => {
+    try {
+        const { range } = req.query // current_day | current_week | current_month
+
+        const rangeQueries = getRangeQueries(range as string)
+
+        const dateFilter = getDateRange(range as string)
+        const currentDateFilter = getDateRange(rangeQueries.current as string)
+        const previousDateFilter = getDateRange(rangeQueries.previous as string)
+
+        const [currentTotal, previousTotal] = await Promise.all([
+            new DriverService({}).count({
+                ...currentDateFilter,
+            }),
+            new DriverService({}).count({
+                ...previousDateFilter,
+            }),
+        ])
+
+        let total = await new DriverService({}).count({
+            ...(driverId && { driverId }),
+            ...(userId && { userId }),
+            ...dateFilter,
+            ...currentDateFilter,
+        })
+
+        const percentageChange =
+            ((currentTotal - previousTotal) / previousTotal) * 100
+
+        return res.status(200).json(
+            success("Driver counted successfully", {
+                total,
+                percentageChange,
             })
         )
     } catch (error) {
