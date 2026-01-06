@@ -1,11 +1,18 @@
 /** @format */
 
 import { NextFunction, Request, Response } from "express"
-import { catchError, success, tokenize, generateOTP } from "../../common/utils"
+import {
+    catchError,
+    success,
+    tokenize,
+    generateOTP,
+    getDateRange,
+} from "../../common/utils"
 import { composeFilter } from "./helper"
 import UserService from "./service"
 import { recordAudit } from "../audit-trails/controller"
 import JsonToCsvUtility from "../../common/utils/json.csv"
+import { getRangeQueries } from "../pick-up-schedule/helper"
 
 export const create = async (
     req: Request,
@@ -324,6 +331,48 @@ export const uploadProfilePhoto = async (
             success("Profile photo uploaded successfully", {
                 ...updatedUser,
                 profilePhoto: photoUrl,
+            })
+        )
+    } catch (error) {
+        next(error)
+    }
+}
+
+export const countUsers = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    try {
+        const { range } = req.query // current_day | current_week | current_month
+
+        const rangeQueries = getRangeQueries(range as string)
+
+        const dateFilter = getDateRange(range as string)
+        const currentDateFilter = getDateRange(rangeQueries.current as string)
+        const previousDateFilter = getDateRange(rangeQueries.previous as string)
+
+        const [currentTotal, previousTotal] = await Promise.all([
+            new UserService({}).count({
+                ...currentDateFilter,
+            }),
+            new UserService({}).count({
+                ...previousDateFilter,
+            }),
+        ])
+
+        let total = await new UserService({}).count({
+            ...dateFilter,
+            ...currentDateFilter,
+        })
+
+        const percentageChange =
+            ((currentTotal - previousTotal) / previousTotal) * 100
+
+        return res.status(200).json(
+            success("Users counted successfully", {
+                total,
+                percentageChange,
             })
         )
     } catch (error) {
