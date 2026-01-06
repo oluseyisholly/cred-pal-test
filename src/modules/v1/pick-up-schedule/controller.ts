@@ -22,6 +22,7 @@ import { generateSimpleCode } from "../../common/utils/helpers"
 import PickUpScheduleItemService from "../pick-up-schedule-item/service"
 import PickUpAddressService from "../pickUpAddress/service"
 import { transact, updateUserWallet } from "../credit-transaction/controller"
+import { promise } from "zod"
 
 /**
  * Create a new PickUp Schedule
@@ -373,10 +374,8 @@ export const pickUpPercentageDifference = async (
             ...previousDateFilter,
         })
 
-        console.log(currentTotal, previousTotal)
-
         const percentageChange =
-            (((currentTotal - previousTotal) / previousTotal) * 100)
+            ((currentTotal - previousTotal) / previousTotal) * 100
 
         return res.status(200).json(
             success("Pickup schedules counted successfully", {
@@ -398,17 +397,35 @@ export const countPickUpSchedules = async (
     try {
         const { range } = req.query // current_day | current_week | current_month
 
+        const rangeQueries = getRangeQueries(range as string)
+
         const dateFilter = getDateRange(range as string)
+        const currentDateFilter = getDateRange(rangeQueries.current as string)
+        const previousDateFilter = getDateRange(rangeQueries.previous as string)
+
+        const [currentTotal, previousTotal] = await Promise.all([
+            new PickUpScheduleService({}).count({
+                ...currentDateFilter,
+            }),
+            new PickUpScheduleService({}).count({
+                ...previousDateFilter,
+            }),
+        ])
 
         let total = await new PickUpScheduleService({}).count({
             ...(driverId && { driverId }),
             ...(userId && { userId }),
             ...dateFilter,
+            ...currentDateFilter,
         })
+
+        const percentageChange =
+            ((currentTotal - previousTotal) / previousTotal) * 100
 
         return res.status(200).json(
             success("Pickup schedules counted successfully", {
                 total,
+                percentageChange,
             })
         )
     } catch (error) {
