@@ -341,9 +341,7 @@ export const uploadProfilePhoto = async (
 export const countUsers = async (
     req: Request,
     res: Response,
-    next: NextFunction,
-    driverId?: string,
-    userId?: string
+    next: NextFunction
 ) => {
     try {
         const { range } = req.query // current_day | current_week | current_month
@@ -364,8 +362,6 @@ export const countUsers = async (
         ])
 
         let total = await new UserService({}).count({
-            ...(driverId && { driverId }),
-            ...(userId && { userId }),
             ...dateFilter,
             ...currentDateFilter,
         })
