@@ -16,7 +16,7 @@ import {
     validateResetPasswordRequest,
     validateUpdateRequest,
 } from "./validation"
-import { create, fetch, get, login, remove, update, } from "./controller"
+import { countDrivers, create, fetch, get, login, remove, update, } from "./controller"
 import { validator, isAdmin, Authenticate } from "../../common/utils/middleware"
 
 const driverRouter = Router({
@@ -34,6 +34,8 @@ driverRouter.post(
 driverRouter.post("/login", validator.body(loginSchema), login)
 driverRouter.get("/", Authenticate, fetch)
 driverRouter.get("/profile", Authenticate, get)
+
+driverRouter.get("/total", Authenticate, countDrivers)
 
 driverRouter.post(
     "/forgot-password",

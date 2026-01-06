@@ -26,7 +26,19 @@ import {
     validateUpdateRequest,
     verifyLoginSchema,
 } from "./validation"
-import { create, dashboard, download, fetch, get, login, remove, update, uploadProfilePhoto, verifyLogin } from "./controller"
+import {
+    countUsers,
+    create,
+    dashboard,
+    download,
+    fetch,
+    get,
+    login,
+    remove,
+    update,
+    uploadProfilePhoto,
+    verifyLogin,
+} from "./controller"
 import { validator, isAdmin, Authenticate } from "../../common/utils/middleware"
 
 const userRouter = Router({
@@ -63,6 +75,9 @@ userRouter.post(
     validateForgotPasswordRequest,
     update
 )
+
+userRouter.get("/total", countUsers)
+
 userRouter.post(
     "/reset-password",
     validator.body(resetPasswordSchema),
@@ -90,10 +105,9 @@ userRouter.patch(
     validateAddressRequest,
     update
 )
-userRouter.delete("/:id", Authenticate, isAdmin, remove)
 userRouter.get("/download", Authenticate, isAdmin, download)
 userRouter.get("/profile", Authenticate, get)
-userRouter.get("/:id", Authenticate, get)
+
 userRouter.patch(
     "/change-status",
     validator.body(statusSchema),
@@ -106,6 +120,7 @@ userRouter.patch(
     validateStateRequest,
     update
 )
+
 userRouter.patch(
     "/notification-preferences",
     Authenticate,
@@ -113,10 +128,9 @@ userRouter.patch(
     validateNotificationPreferencesRequest,
     update
 )
-userRouter.post(
-    "/upload-profile-photo",
-    Authenticate,
-    uploadProfilePhoto
-)
+userRouter.post("/upload-profile-photo", Authenticate, uploadProfilePhoto)
+
+userRouter.get("/:id", Authenticate, get)
+userRouter.delete("/:id", Authenticate, isAdmin, remove)
 
 export default userRouter
