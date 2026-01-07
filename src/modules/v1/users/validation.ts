@@ -127,9 +127,10 @@ export const validateUpdateRequest = async (
     const { phoneNumber, email } = req.body
     const { id } = req.query
     try {
+        const userId = req.user.id
         const [user, userWithEmail, userWithPhone] = await Promise.all([
             new UserService({
-                id: String(id || req.user.id),
+                id: String(id || userId),
             }).findOne(),
             new UserService({ email }).findOne(),
             new UserService({ phoneNumber }).findOne(),
@@ -141,7 +142,7 @@ export const validateUpdateRequest = async (
         if (userWithPhone && user.phoneNumber !== userWithPhone.phoneNumber)
             throw catchError("Phone Number already in use")
 
-        req.params.id = String(id || req.user.id)
+        req.params.id = String(id || userId)
         return next()
     } catch (error) {
         next(error)

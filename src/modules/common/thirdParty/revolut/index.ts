@@ -1,19 +1,29 @@
 /** @format */
 
 import axios from "axios"
-import qs from "qs"
-import { createClientAssertion } from "./createClientAsserssion"
+const jwt = require("jsonwebtoken")
+const fs = require("fs")
 import { configs } from "../../utils/config"
-import { CreateCounterParty } from "./type"
+import { catchError } from "../../utils"
+import path from "path"
 
-const { REVOLUT_BASEURL, REVOLUT_CLIENT_ID } = configs
+import {
+    CreateCounterParty,
+    CreateCounterPartyResponse,
+    TransferBody,
+} from "./type"
+
+const {
+    REVOLUT_BASEURL,
+    REVOLUT_CLIENT_ID,
+    REVOLUT_ISSUER,
+    REVOLUT_REFRESH_TOKEN,
+} = configs
 
 class RevolutService {
-    private static accessToken: string | null = null
-    private static refreshToken: string | null = null
-    private static tokenExpiry: number | null = null
+    private static PRIVATE_KEY_PATH = path.resolve(__dirname, "privatecert.pem")
 
-    private static http(token?: string) {
+    private static http(token: string) {
         return axios.create({
             baseURL: REVOLUT_BASEURL,
             timeout: 90000,
@@ -23,80 +33,88 @@ class RevolutService {
         })
     }
 
-    /**
-     * Exchange authorization code for access + refresh token
-     */
-    static async getAccessTokenFromCode(code: string) {
-        const clientAssertion = createClientAssertion()
+    static async generateAccessToken() {
+        try {
+            const privateKey = fs.readFileSync(this.PRIVATE_KEY_PATH)
 
-        const payload = qs.stringify({
-            grant_type: "authorization_code",
-            code,
-            client_id: REVOLUT_CLIENT_ID,
-            client_assertion_type:
-                "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
-            client_assertion: clientAssertion,
-        })
+            // 1. Generate the JWT (Client Assertion)
+            // Revolut requires 'iss' and 'sub' to be your Client ID
+            const payload = {
+                iss: REVOLUT_ISSUER,
+                sub: REVOLUT_CLIENT_ID,
+                aud: "https://revolut.com", // Always this constant
+                exp: Math.floor(Date.now() / 1000) + 30 * 60, // 30 mins expiry
+            }
 
-        const { data } = await this.http().post("/oauth/token", payload)
+            const clientAssertion = jwt.sign(payload, privateKey, {
+                algorithm: "RS256",
+            })
 
-        this.accessToken = data.access_token
-        this.refreshToken = data.refresh_token
-        this.tokenExpiry = Date.now() + data.expires_in * 1000
+            // 2. Request the Access Token with correct scopes
+            // Important: 'scope' must include 'read', 'write', and 'pay'
+            const response = await axios.post(
+                `${REVOLUT_BASEURL}/auth/token`,
+                new URLSearchParams({
+                    grant_type: "refresh_token",
+                    refresh_token: REVOLUT_REFRESH_TOKEN,
+                    client_id: REVOLUT_CLIENT_ID,
+                    client_assertion_type:
+                        "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+                    client_assertion: clientAssertion,
+                    scope: "read write pay",
+                }),
+                {
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded",
+                    },
+                }
+            )
 
-        return data.access_token
-    }
-
-    /**
-     * Refresh expired access token
-     */
-    static async refreshAccessToken() {
-        if (!this.refreshToken) {
-            throw new Error("No refresh token available")
+            return response.data.access_token
+        } catch (error: any) {
+            console.error(
+                "Error generating token:",
+                error.response ? error.response.data : error.message
+            )
+            throw catchError(
+                `"Error generating token: ${
+                    error.response ? error.response.data : error.message
+                }; Revolut Server Error`,
+                500
+            )
         }
-
-        const clientAssertion = createClientAssertion()
-
-        const payload = qs.stringify({
-            grant_type: "refresh_token",
-            refresh_token: this.refreshToken,
-            client_id: REVOLUT_CLIENT_ID,
-            client_assertion_type:
-                "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
-            client_assertion: clientAssertion,
-        })
-
-        const { data } = await this.http().post("/oauth/token", payload)
-
-        this.accessToken = data.access_token
-        this.refreshToken = data.refresh_token
-        this.tokenExpiry = Date.now() + data.expires_in * 1000
-
-        return data.access_token
     }
 
-    /**
-     * Get valid token (auto refresh)
-     */
-    static async getValidAccessToken() {
-        if (
-            this.accessToken &&
-            this.tokenExpiry &&
-            Date.now() < this.tokenExpiry - 60_000
-        ) {
-            return this.accessToken
-        }
-
-        return this.refreshAccessToken()
-    }
-
-    /**
-     * Example: Make authenticated Revolut API call
-     */
     static async createCounterParty(request: CreateCounterParty) {
-        const token = await this.getValidAccessToken()
-        const { data } = await this.http(token).post("/counterparty", request)
-        return data
+        const token = await this.generateAccessToken()
+
+        try {
+            const { data } = await this.http(token).post(
+                "/counterparty",
+                request
+            )
+            return data as CreateCounterPartyResponse
+        } catch (error: any) {
+            throw catchError(
+                `${error?.response?.data?.message}; Revolut Server Error`,
+                500
+            )
+        }
+    }
+
+    static async transfer(request: TransferBody) {
+        try {
+            const token = await this.generateAccessToken()
+
+            const { data } = await this.http(token).post("/pay", request)
+
+            return data
+        } catch (error: any) {
+            throw catchError(
+                `${error?.response?.data?.message}; Revolut Server Error`,
+                500
+            )
+        }
     }
 }
 
