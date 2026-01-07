@@ -51,6 +51,7 @@ export const configs = {
     NOTIFICATION_SERVICE_URL: getEnv("NOTIFICATION_SERVICE_URL"),
     REVOLUT_BASEURL: getEnv("REVOLUT_BASEURL"),
     REVOLUT_CLIENT_ID: getEnv("REVOLUT_CLIENT_ID"),
+    ZOLD_ACCOUNT_ID: getEnv("ZOLD_ACCOUNT_ID"),
 }
 
 validateEnvs(Object.keys(configs))
