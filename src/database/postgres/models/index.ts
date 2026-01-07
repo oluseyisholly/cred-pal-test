@@ -21,6 +21,7 @@ import Driver from "./driver"
 import Address from "./pickUpAddress"
 import CreditTransaction from "./credit-transactions"
 import Counterparty from "./counterparty"
+import District from "./district"
 
 const { NODE_ENV = "development" } = process.env
 
@@ -52,6 +53,7 @@ const db = {
     Wallet: Wallet(sequelize),
     User: User(sequelize),
     Driver: Driver(sequelize),
+    District: District(sequelize),
     AuditTrail: AuditTrail(sequelize),
     Transaction: Transaction(sequelize),
     PickUpScheduleItem: PickUpScheduleItem(sequelize),

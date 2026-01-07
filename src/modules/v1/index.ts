@@ -18,6 +18,7 @@ import driverRouter from "./drivers/router"
 import pickUpAddressRouter from "./pickUpAddress/router"
 import creditTransactionRouter from "./credit-transaction/router"
 import pickUpTimeRouter from "./pick-up-time/router"
+import districtRouter from "./districts/router"
 
 const router = Router()
 
@@ -32,6 +33,8 @@ router.use("/credit-transactions",  creditTransactionRouter)
 router.use("/pick-up-time", Authenticate, pickUpTimeRouter)
 
 router.use("/wallets", Authenticate, walletRouter)
+router.use("/districts", Authenticate, districtRouter)
+
 router.use("/users", userRouter)
 router.use("/drivers", driverRouter)
 router.use("/roles", Authenticate, isAdmin, roleRouter)
