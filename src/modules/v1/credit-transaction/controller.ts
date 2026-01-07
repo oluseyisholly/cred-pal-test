@@ -325,7 +325,13 @@ export const initiatePayout = async (
 
         return res.status(200).json(
             success("Payout initiated successfully", {
-                data,
+                data: {
+                    iban: counterParty.iban,
+                    accountNumber: counterParty.accountNo,
+                    accountId: counterParty.accountId,
+                    counterPartyId: counterParty.counterPartyId,
+                    bic: counterParty.bic,
+                },
                 amount,
                 details,
             })
