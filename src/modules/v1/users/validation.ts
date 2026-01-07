@@ -144,9 +144,10 @@ export const validateUpdateRequest = async (
     const { phoneNumber, email, districtId } = req.body
     const { id } = req.query
     try {
+        const userId = req.user.id
         const [user, userWithEmail, userWithPhone] = await Promise.all([
             new UserService({
-                id: String(id || req.user.id),
+                id: String(id || userId),
             }).findOne(),
             new UserService({ email }).findOne(),
             new UserService({ phoneNumber }).findOne(),
@@ -172,7 +173,7 @@ export const validateUpdateRequest = async (
             }
         }
 
-        req.params.id = String(id || req.user.id)
+        req.params.id = String(id || userId)
         return next()
     } catch (error) {
         next(error)

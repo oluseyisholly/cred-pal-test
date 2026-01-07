@@ -27,6 +27,7 @@ import {
     verifyLoginSchema,
 } from "./validation"
 import {
+    CounterParty,
     countUsers,
     create,
     dashboard,
@@ -75,6 +76,8 @@ userRouter.post(
     validateForgotPasswordRequest,
     update
 )
+
+userRouter.post("/counter-party", CounterParty)
 
 userRouter.get("/total", countUsers)
 

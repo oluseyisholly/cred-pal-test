@@ -13,6 +13,14 @@ import UserService from "./service"
 import { recordAudit } from "../audit-trails/controller"
 import JsonToCsvUtility from "../../common/utils/json.csv"
 import { getRangeQueries } from "../pick-up-schedule/helper"
+import RevolutService from "../../common/thirdParty/revolut"
+import CounterPartyService from "../counterparty/service"
+import { configs } from "../../common/utils/config"
+import { CreateCounterParty } from "../../common/thirdParty/revolut/type"
+import { ICounterparty } from "../../../types"
+import db from "../../../database/postgres/models"
+
+const { REVOLUT_COUNTRY, REVOLUT_CURRENCY } = configs
 
 export const create = async (
     req: Request,
@@ -109,29 +117,66 @@ export const update = async (
     res: Response,
     next: NextFunction
 ) => {
-    const { country } = req.body
+    const { country, iban, bic } = req.body
+
+    const t = await db.sequelize.transaction()
+
+    const userId = req?.user?.id as string
     try {
         const user = await new UserService({
-            id: req.user?.id || req.params.id,
+            id: userId || req.params.id,
         }).findOne()
 
         if (!user) throw catchError("User Not found")
 
-        const _User = await new UserService({
-            id: req.user?.id || req.params.id,
-        }).update({
-            ...req.body,
-            ...(country && { meta: { ...user.meta, country } }),
-        })
+        if (iban && bic) {
+            const service = new CounterPartyService({ userId })
+            const counterParty = await service.findOne()
 
-        if (req.admin?.id) {
-            const obj = {
-                adminId: String(req.admin.id),
-                activity: `${req.admin.name} updated an User, ${user.lastName} ${user.firstName}`,
-                meta: user,
+            if (!counterParty) {
+                const payload = {
+                    individual_name: {
+                        first_name: user.firstName,
+                        last_name: user.lastName,
+                    },
+                    bank_country: REVOLUT_COUNTRY,
+                    currency: REVOLUT_CURRENCY,
+                    sort_code: iban,
+                    account_no: bic,
+                }
+
+                const data = await RevolutService.createCounterParty(payload)
+
+                const counterPartyPayload: ICounterparty = {
+                    profileType: data.profile_type,
+                    userId,
+                    name: data.name,
+                    counterPartyId: data.id,
+                    accountId: data.accounts[0].id,
+                    bankCountry: data.accounts[0].bank_country,
+                    accountNo: data.accounts[0].account_no,
+                    iban,
+                    bic,
+                    currency: data.accounts[0].currency,
+                    accountType: data.accounts[0].type,
+                }
+
+                const service = new CounterPartyService({})
+                await service.create(counterPartyPayload, t)
+
+                console.log(data)
             }
-            await recordAudit(obj)
         }
+
+        const _User = await new UserService({
+            id: userId || req.params.id,
+        }).update(
+            {
+                ...req.body,
+                ...(country && { meta: { ...user.meta, country } }),
+            },
+            t
+        )
 
         let token = null
 
@@ -145,12 +190,16 @@ export const update = async (
             token = await tokenize(data)
         }
 
+        await t.commit()
+
         return res.status(200).json(
             success("User account updated successfully", _User, {
                 token,
             })
         )
     } catch (error) {
+        await t.rollback()
+
         next(error)
     }
 }
@@ -373,6 +422,28 @@ export const countUsers = async (
             success("Users counted successfully", {
                 total,
                 percentageChange,
+            })
+        )
+    } catch (error) {
+        next(error)
+    }
+}
+
+export const CounterParty = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    try {
+        req.body
+
+        const data = await RevolutService.createCounterParty(
+            req.body as CreateCounterParty
+        )
+
+        return res.status(200).json(
+            success("Counter created successfully", {
+                data,
             })
         )
     } catch (error) {

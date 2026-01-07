@@ -12,6 +12,11 @@ import db from "../../../database/postgres/models"
 import { UploadedFile } from "express-fileupload"
 import { composeFilter, includeStatement } from "./helper"
 import { getRangeQueries } from "../pick-up-schedule/helper"
+import RevolutService from "../../common/thirdParty/revolut"
+import CounterPartyService from "../counterparty/service"
+import { configs } from "../../common/utils/config"
+
+const { ZOLD_ACCOUNT_ID, REVOLUT_CURRENCY } = configs
 
 export const getCreditTransactions = async (
     req: Request,
@@ -278,24 +283,59 @@ export const initiatePayout = async (
     const t = await db.sequelize.transaction()
 
     try {
-        const userId = req.user.id
+        const userId = "5fb9ad7f-ff20-40bc-b995-f9c65ab86d48" //req.user.id
 
         const { amount, details } = req.body
 
-        await transact(
-            userId as string,
+        const service = new CounterPartyService({ userId })
+        const counterParty = await service.findOne()
+
+        if (!counterParty) {
+            throw catchError("No Virtual Account.", 404)
+        }
+
+        const payload = {
+            request_id: crypto.randomUUID(),
+            account_id: ZOLD_ACCOUNT_ID,
+            receiver: {
+                counterparty_id: counterParty.counterPartyId,
+                account_id: counterParty.accountId,
+            },
             amount,
-            CreditTransactionType.Debit,
-            CreditTransactionStatus.Pending,
-            details,
-            t
-        )
+            currency: REVOLUT_CURRENCY,
+            charge_bearer: "shared",
+            reference: details,
+        }
+
+        const [newBalance, data] = await Promise.all([
+            transact(
+                userId as string,
+                amount,
+                CreditTransactionType.Debit,
+                CreditTransactionStatus.Pending,
+                details,
+                t
+            ),
+            RevolutService.transfer(payload),
+        ])
+
+        await updateUserWallet(userId, newBalance, t)
 
         await t.commit()
 
-        return res
-            .status(200)
-            .json(success("Payout initiated successfully", { amount, details }))
+        return res.status(200).json(
+            success("Payout initiated successfully", {
+                data: {
+                    iban: counterParty.iban,
+                    accountNumber: counterParty.accountNo,
+                    accountId: counterParty.accountId,
+                    counterPartyId: counterParty.counterPartyId,
+                    bic: counterParty.bic,
+                },
+                amount,
+                details,
+            })
+        )
     } catch (error) {
         await t.rollback()
         next(error)

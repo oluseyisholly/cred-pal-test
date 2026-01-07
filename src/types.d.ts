@@ -248,12 +248,19 @@ interface ISettlement extends DefaultAttributes {
 }
 
 interface ICounterparty extends DefaultAttributes {
-    id: string
+    id?: string
+    userId: string
     name: string
     profileType: string
-    state: string
     counterPartyId: string
     accountId: string
+    bankCountry: string
+    accountNo: string
+    iban: string
+    bic: string
+    currency: string
+    accountType: string
+    meta?: any
 }
 
 type AlatDetails = {
