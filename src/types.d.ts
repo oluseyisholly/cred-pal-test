@@ -247,6 +247,15 @@ interface ISettlement extends DefaultAttributes {
     meta: Record<string, string>
 }
 
+interface ICounterparty extends DefaultAttributes {
+    id: string
+    name: string
+    profileType: string
+    state: string
+    counterPartyId: string
+    accountId: string
+}
+
 type AlatDetails = {
     accountNumber: string
     accountName: string
@@ -475,6 +484,3 @@ export interface AssociateableModel<TModelAttributes = any>
         queryOptions: PaginateOptions<T>
     ) => Promise<PaginationConnection<T>>
 }
-
-
-
