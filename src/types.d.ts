@@ -19,7 +19,6 @@ import {
 import { WhereOptions } from "sequelize"
 import { PickUpProgressStatus, ScheduleStatus } from "./enums"
 
-
 interface DefaultAttributes {
     id?: string
     deletedAt?: string
@@ -45,10 +44,10 @@ type UploadFile = {
     mimetype: string
 }
 
-interface IDistrict  extends DefaultAttributes {
-    districtNumber: number;
-    romanNumeral: string;
-    name: string    
+interface IDistrict extends DefaultAttributes {
+    districtNumber: number
+    romanNumeral: string
+    name: string
 }
 interface IAdmin extends DefaultAttributes {
     roleId: string
@@ -136,7 +135,6 @@ type PaymentTerm = {
     isPaid?: boolean
     termValue?: number
 }
-
 
 interface IPurchasedPlot extends DefaultAttributes {
     offerId: string
@@ -255,9 +253,9 @@ interface ICounterparty extends DefaultAttributes {
     counterPartyId: string
     accountId: string
     bankCountry: string
-    accountNo: string
-    iban: string
-    bic: string
+    accountNo: string | null
+    iban: string | null
+    bic: string | null
     currency: string
     accountType: string
     meta?: any

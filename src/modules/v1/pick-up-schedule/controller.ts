@@ -508,6 +508,17 @@ export const getDriverPickUpSchedules = async (
     return getPickUpSchedules(req, res, next, status!, undefined, req.user.id)
 }
 
+export const getDriverPickUpSchedulesByDriverId = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    const driverId = req.params.id as ScheduleStatus | undefined
+    const status = req.query.status as ScheduleStatus | undefined
+
+    return getPickUpSchedules(req, res, next, status!, undefined, driverId)
+}
+
 export const getUserPickUpSchedules = async (
     req: Request,
     res: Response,
