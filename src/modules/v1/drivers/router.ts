@@ -26,11 +26,13 @@ const driverRouter = Router({
 
 driverRouter.post(
     "/",
+    Authenticate,
     isAdmin,
     validator.body(createSchema),
     validateCreateRequest,
     create
 )
+
 driverRouter.post("/login", validator.body(loginSchema), login)
 driverRouter.get("/", Authenticate, fetch)
 driverRouter.get("/profile", Authenticate, get)
