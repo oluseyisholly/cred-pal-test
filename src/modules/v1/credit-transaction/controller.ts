@@ -283,7 +283,7 @@ export const initiatePayout = async (
     const t = await db.sequelize.transaction()
 
     try {
-        const userId = "5fb9ad7f-ff20-40bc-b995-f9c65ab86d48" //req.user.id
+        const userId = req.user.id as string
 
         const { amount, details } = req.body
 
@@ -307,7 +307,7 @@ export const initiatePayout = async (
             reference: details,
         }
 
-        const [newBalance, data] = await Promise.all([
+        const [newBalance] = await Promise.all([
             transact(
                 userId as string,
                 amount,
