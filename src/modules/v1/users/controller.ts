@@ -242,29 +242,31 @@ export const get = async (req: Request, res: Response, next: NextFunction) => {
         if (!req.user && !req.params.id)
             throw catchError("You're not authorized")
 
-        let user = (await new UserService({
+        const user = (await new UserService({
             id: String(req.user?.id || req.params.id),
-        }).findOne()) as IUser & Partial<ICounterparty>
+        }).findOne()) as any
 
         if (!user) throw catchError("Account not found", 404)
 
         const service = new CounterPartyService({ userId })
         const counterParty = await service.findOne()
 
+        let _user = user?.dataValues as IUser & Partial<ICounterparty>
+
         if (counterParty) {
-            user = {
-                ...user,
+            _user = {
+                ..._user,
                 iban: counterParty.iban,
                 bic: counterParty.bic,
                 accountNo: counterParty.accountNo,
             }
         } else {
-            user = { ...user, iban: null, bic: null, accountNo: null }
+            _user = { ...user, iban: null, bic: null, accountNo: null }
         }
 
         return res
             .status(200)
-            .json(success("User account fetched successfully", user))
+            .json(success("User account fetched successfully", _user))
     } catch (error) {
         next(error)
     }
