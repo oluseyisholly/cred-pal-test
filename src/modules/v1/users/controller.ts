@@ -17,7 +17,7 @@ import RevolutService from "../../common/thirdParty/revolut"
 import CounterPartyService from "../counterparty/service"
 import { configs } from "../../common/utils/config"
 import { CreateCounterParty } from "../../common/thirdParty/revolut/type"
-import { ICounterparty } from "../../../types"
+import { ICounterparty, IUser } from "../../../types"
 import db from "../../../database/postgres/models"
 
 const { REVOLUT_COUNTRY, REVOLUT_CURRENCY } = configs
@@ -237,13 +237,30 @@ export const remove = async (
 
 export const get = async (req: Request, res: Response, next: NextFunction) => {
     try {
+        const userId = req.user?.id || req.params.id
+
         if (!req.user && !req.params.id)
             throw catchError("You're not authorized")
-        const user = await new UserService({
+
+        let user = (await new UserService({
             id: String(req.user?.id || req.params.id),
-        }).findOne()
+        }).findOne()) as IUser & Partial<ICounterparty>
 
         if (!user) throw catchError("Account not found", 404)
+
+        const service = new CounterPartyService({ userId })
+        const counterParty = await service.findOne()
+
+        if (counterParty) {
+            user = {
+                ...user,
+                iban: counterParty.iban,
+                bic: counterParty.bic,
+                accountNo: counterParty.accountNo,
+            }
+        } else {
+            user = { ...user, iban: null, bic: null, accountNo: null }
+        }
 
         return res
             .status(200)
