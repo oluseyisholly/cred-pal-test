@@ -32,6 +32,7 @@ driverRouter.post(
     validateCreateRequest,
     create
 )
+
 driverRouter.post("/login", validator.body(loginSchema), login)
 driverRouter.get("/", Authenticate, fetch)
 driverRouter.get("/profile", Authenticate, get)

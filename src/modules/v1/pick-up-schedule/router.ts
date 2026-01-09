@@ -23,6 +23,7 @@ import {
     countUserPickUpSchedules,
     arrivePickUpSchedule,
     pickUpPercentageDifference,
+    getDriverPickUpSchedulesByDriverId,
 } from "./controller"
 
 const pickUpscheduleRouter = Router({
@@ -46,6 +47,12 @@ pickUpscheduleRouter.get(
     "/driver",
     validator.query(GetPickUpSchedulequery),
     getDriverPickUpSchedules
+)
+
+pickUpscheduleRouter.get(
+    "/driver/:id",
+    validator.query(GetPickUpSchedulequery),
+    getDriverPickUpSchedulesByDriverId
 )
 
 pickUpscheduleRouter.get(

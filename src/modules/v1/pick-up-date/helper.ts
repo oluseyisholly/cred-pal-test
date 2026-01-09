@@ -1,22 +1,24 @@
 /** @format */
 
 import { Request } from "express"
-import { Op, Transaction } from "sequelize"
+import { Transaction } from "sequelize"
 import PickUpTimeService from "../pick-up-time/service"
 import { catchError } from "../../common/utils"
 import { IPickUpDate, IPickUpTime, timeRange } from "../../../types"
 
 export const composeFilter = (req: Request) => {
-    const { firstName, lastName, email, city, country } = req.query
-    const filter = []
+    let filterConditions = {}
 
-    if (firstName) filter.push({ [Op.iLike]: `%${String(firstName)}%` })
-    if (lastName) filter.push({ [Op.iLike]: `%${String(lastName)}%` })
-    if (email) filter.push({ [Op.iLike]: `%${String(email)}%` })
-    if (city) filter.push({ [Op.iLike]: `%${String(city)}%` })
-    if (country) filter.push({ [Op.iLike]: `%${String(country)}%` })
+    let districtId = req.user.district?.id as string
 
-    return filter
+    if (districtId) {
+        filterConditions = {
+            ...filterConditions,
+            "$pickUpTimes.districtId$": districtId,
+        }
+    }
+
+    return filterConditions
 }
 
 export async function createPickUpTimesForDate(
