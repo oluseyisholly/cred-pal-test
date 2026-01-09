@@ -146,30 +146,28 @@ export const validateUpdateRequest = async (
 ) => {
     const { phoneNumber, email, districtId } = req.body
     const { id } = req.query
+
     try {
         const userId = req.user.id
+        const targetUserId = String(id || userId)
+
         const [user, userWithEmail, userWithPhone] = await Promise.all([
-            new UserService({
-                id: String(id || userId),
-            }).findOne(),
-            new UserService({ email }).findOne(),
-            new UserService({ phoneNumber }).findOne(),
+            new UserService({ id: targetUserId }).findOne(),
+            email ? new UserService({ email }).findOne() : null,
+            phoneNumber ? new UserService({ phoneNumber }).findOne() : null,
         ])
 
         if (!user) throw catchError("Unknown Account", 404)
 
-        if (
-            userWithEmail &&
-            user.email !== userWithEmail.email &&
-            email !== user.email
-        )
+        // ✅ allow same email if it's the same user
+        if (email && userWithEmail && userWithEmail.id !== user.id) {
             throw catchError("Email already in use")
-        if (
-            userWithPhone &&
-            user.phoneNumber !== userWithPhone.phoneNumber &&
-            phoneNumber !== user.phoneNumber
-        )
+        }
+
+        // ✅ allow same phone if it's the same user
+        if (phoneNumber && userWithPhone && userWithPhone.id !== user.id) {
             throw catchError("Phone Number already in use")
+        }
 
         if (districtId) {
             const dist = await new DistrictService({ id: districtId }).findOne()
@@ -178,6 +176,7 @@ export const validateUpdateRequest = async (
                     "District not found. Select another district",
                     404
                 )
+
             req.body.district = {
                 name: dist.name,
                 id: dist.id,
@@ -185,7 +184,7 @@ export const validateUpdateRequest = async (
             }
         }
 
-        req.params.id = String(id || userId)
+        req.params.id = targetUserId
         return next()
     } catch (error) {
         next(error)

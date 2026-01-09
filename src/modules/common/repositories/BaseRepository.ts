@@ -71,6 +71,7 @@ class BaseRepository<T> {
     ): Promise<T | null> {
         return this.model.findOne({
             where: this.finderOptions,
+            order: [["createdAt", "DESC"]],
             ...(include && { include }),
             ...(group && { group }),
             ...(attributes && { attributes }),
@@ -111,7 +112,7 @@ class BaseRepository<T> {
             ...options,
         })
     }
-    
+
     public async sum(
         field: keyof T,
         params?: WhereOptions<Partial<T>>,
