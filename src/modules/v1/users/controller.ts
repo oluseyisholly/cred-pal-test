@@ -261,7 +261,7 @@ export const get = async (req: Request, res: Response, next: NextFunction) => {
                 accountNo: counterParty.accountNo,
             }
         } else {
-            _user = { ...user, iban: null, bic: null, accountNo: null }
+            _user = { ..._user, iban: null, bic: null, accountNo: null }
         }
 
         return res

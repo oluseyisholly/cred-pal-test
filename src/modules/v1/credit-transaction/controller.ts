@@ -312,7 +312,7 @@ export const initiatePayout = async (
                 userId as string,
                 amount,
                 CreditTransactionType.Debit,
-                CreditTransactionStatus.Pending,
+                CreditTransactionStatus.Success,
                 details,
                 t
             ),
