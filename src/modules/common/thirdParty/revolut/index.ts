@@ -5,7 +5,6 @@ const jwt = require("jsonwebtoken")
 const fs = require("fs")
 import { configs } from "../../utils/config"
 import { catchError } from "../../utils"
-import path from "path"
 
 import {
     CreateCounterParty,
@@ -21,7 +20,7 @@ const {
 } = configs
 
 class RevolutService {
-    private static PRIVATE_KEY_PATH = path.resolve(__dirname, "privatecert.pem")
+    private static PRIVATE_KEY_PATH = "./privatecert.pem"
 
     private static http(token: string) {
         return axios.create({

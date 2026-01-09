@@ -131,10 +131,14 @@ export const update = async (
         if (!user) throw catchError("User Not found")
 
         if (iban && bic) {
-            const service = new CounterPartyService({ userId })
-            const counterParty = await service.findOne()
+            // 🔒 Check if counterparty already exists with same iban + bic
+            const existingCounterParty = await new CounterPartyService({
+                userId,
+                iban,
+                bic,
+            }).findOne()
 
-            if (!counterParty) {
+            if (!existingCounterParty) {
                 const payload = {
                     individual_name: {
                         first_name: user.firstName,
@@ -164,8 +168,6 @@ export const update = async (
 
                 const service = new CounterPartyService({})
                 await service.create(counterPartyPayload, t)
-
-                console.log(data)
             }
         }
 
