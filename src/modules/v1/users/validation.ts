@@ -154,9 +154,18 @@ export const validateUpdateRequest = async (
         ])
 
         if (!user) throw catchError("Unknown Account", 404)
-        if (userWithEmail && user.email !== userWithEmail.email)
+
+        if (
+            userWithEmail &&
+            user.email !== userWithEmail.email &&
+            email !== user.email
+        )
             throw catchError("Email already in use")
-        if (userWithPhone && user.phoneNumber !== userWithPhone.phoneNumber)
+        if (
+            userWithPhone &&
+            user.phoneNumber !== userWithPhone.phoneNumber &&
+            phoneNumber !== user.phoneNumber
+        )
             throw catchError("Phone Number already in use")
 
         if (districtId) {
