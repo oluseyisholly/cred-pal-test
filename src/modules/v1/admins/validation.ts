@@ -9,6 +9,9 @@ export const addAdminSchema = z.object({
     name: z
         .string({ required_error: "firstName is required" })
         .min(1, "firstName cannot be empty"),
+    lastName: z
+        .string({ required_error: "Last Name is required" })
+        .min(1, "Last Name cannot be empty"),
     email: z
         .string({ required_error: "Enter a valid email" })
         .email(),

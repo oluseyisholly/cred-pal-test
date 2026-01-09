@@ -27,6 +27,7 @@ export const addAdmin = async (
     try {
         const {
             name,
+            lastName,
             email,
             roleId,
             password,
@@ -48,8 +49,7 @@ export const addAdmin = async (
         const admin = await new AdminService({})
             .create(
                 {
-                    name,
-                    email,
+                    ...req.body,                    
                     password: hashPassword(finalPassword),
                     isActive: true,
                     roleId,
@@ -69,7 +69,7 @@ export const addAdmin = async (
 
         if (req.admin?.id) {
             recordAudit({
-                activity: `${req.admin.name} added ${name} as Admin`,
+                activity: `${req.admin.name} added ${name} ${lastName} as Admin`,
                 adminId: String(req.admin.id),
                 meta: {
                     operator: req.admin,

@@ -32,6 +32,7 @@ export const create = async (
 
         const userClass = new UserService({})
         const user = await userClass.create({
+            type: 'personal',
             ...req.body,
             isActive: true,
             meta: {

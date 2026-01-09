@@ -18,6 +18,7 @@ export const createSchema = z.object({
         .regex(/^[0-9+\-\s()]+$/, "Phone number contains invalid characters"),
     countryCode: z.string().optional(),
     districtId: z.string().optional(),
+    type: z.enum(["personal", "business"]).optional(),
 })
 
 export const updateSchema = z.object({
@@ -27,6 +28,7 @@ export const updateSchema = z.object({
     phoneNumber: z.string({ required_error: "Phone number is required" }),
     country: z.string().optional(),
     districtId: z.string().optional(),
+    type: z.enum(["personal", "business"]).optional(),
     defaultAddress: z
         .object({
             address: z.string({ required_error: "Enter address" }),
@@ -66,6 +68,7 @@ export const onboardingSchema = z.object({
     email: z.string({ required_error: "Enter a valid email" }).email(),
     firstName: z.string({ required_error: "First name is required" }),
     lastName: z.string({ required_error: "Last name is required" }),
+    type: z.enum(["personal", "business"]).optional(),
 })
 
 export const resendSchema = z.object({

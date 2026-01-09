@@ -27,6 +27,9 @@ export default function Admin(sequelize: Sequelize) {
                 allowNull: false,
                 type: DataTypes.STRING,
             },
+            lastName: {
+                type: DataTypes.STRING,
+            },
             email: {
                 allowNull: false,
                 unique: true,

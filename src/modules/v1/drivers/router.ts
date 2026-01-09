@@ -26,6 +26,7 @@ const driverRouter = Router({
 
 driverRouter.post(
     "/",
+    Authenticate,
     isAdmin,
     validator.body(createSchema),
     validateCreateRequest,

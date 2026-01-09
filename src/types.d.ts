@@ -53,6 +53,7 @@ interface IDistrict  extends DefaultAttributes {
 interface IAdmin extends DefaultAttributes {
     roleId: string
     name: string
+    lastName: string
     email: string
     phoneNumber: string
     gender: "male" | "female"
@@ -166,6 +167,7 @@ interface IUser extends DefaultAttributes {
     lastLoginDate: Date
     district: Record<string, string>
     profilePhoto?: string
+    type: 'personal' | 'business'
     defaultAddress: Record<string, string>
     meta: Record<string, any> // push notification token in meta
     creditBalance: number
