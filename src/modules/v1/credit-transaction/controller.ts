@@ -15,7 +15,7 @@ import { getRangeQueries } from "../pick-up-schedule/helper"
 import RevolutService from "../../common/thirdParty/revolut"
 import CounterPartyService from "../counterparty/service"
 import { configs } from "../../common/utils/config"
-import { v4 as uuidv4 } from 'uuid';
+import { nanoid } from 'nanoid';
 
 
 const { ZOLD_ACCOUNT_ID, REVOLUT_CURRENCY } = configs
@@ -297,7 +297,7 @@ export const initiatePayout = async (
         }
 
         const payload = {
-            request_id: uuidv4(),
+            request_id: nanoid(),
             account_id: ZOLD_ACCOUNT_ID,
             receiver: {
                 counterparty_id: counterParty.counterPartyId,
