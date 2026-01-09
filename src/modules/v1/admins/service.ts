@@ -39,6 +39,7 @@ class AdminService extends BaseRepository<IAdmin> {
         return {
             id: item.id,
             firstName: item.name,
+            lastName: item.lastName,
             email: item.email,
             phoneNumber: item.phoneNumber,
             gender: item.gender,    
