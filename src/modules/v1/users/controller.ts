@@ -30,6 +30,8 @@ export const create = async (
     try {
         const otp = generateOTP()
 
+        console.log({ body: req.body }, "REQUEST BODY");
+
         const userClass = new UserService({})
         const user = await userClass.create({
             type: 'personal',

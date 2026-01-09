@@ -119,13 +119,15 @@ export const validateCreateRequest = async (
 
         if (user) throw catchError("Email already in use")
 
+        console.log({ districtId }, "DISTRICT ID");
         if (districtId) {
             const dist = await new DistrictService({ id: districtId }).findOne()
+            console.log({ dist }, "DISTRICT");
             if (!dist)
                 throw catchError(
                     "District not found. Select another district",
                     404
-                )
+                )    
             req.body.district = {
                 name: dist.name,
                 id: dist.id,
