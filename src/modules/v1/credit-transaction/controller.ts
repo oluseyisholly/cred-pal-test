@@ -16,6 +16,7 @@ import RevolutService from "../../common/thirdParty/revolut"
 import CounterPartyService from "../counterparty/service"
 import { configs } from "../../common/utils/config"
 
+
 const { ZOLD_ACCOUNT_ID, REVOLUT_CURRENCY } = configs
 
 export const getCreditTransactions = async (
@@ -295,7 +296,7 @@ export const initiatePayout = async (
         }
 
         const payload = {
-            request_id: crypto.randomUUID(),
+            request_id: 'uoiu',
             account_id: ZOLD_ACCOUNT_ID,
             receiver: {
                 counterparty_id: counterParty.counterPartyId,
