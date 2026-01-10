@@ -117,7 +117,7 @@ export const validateCreateRequest = async (
             countryCode,
         }).findOne()
 
-        if (user) throw catchError("Email already in use")
+        if (user) throw catchError("Phone Number already in use", 400);
 
         console.log({ districtId }, "DISTRICT ID");
         if (districtId) {
