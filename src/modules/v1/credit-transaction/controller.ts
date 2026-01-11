@@ -1,7 +1,12 @@
 /** @format */
 
 import { Request, Response, NextFunction } from "express"
-import { catchError, getDateRange, success } from "../../common/utils"
+import {
+    catchError,
+    generateRequestId,
+    getDateRange,
+    success,
+} from "../../common/utils"
 import PickUpAddressService from "./service"
 import CreditTransactionService from "./service"
 import { ICreditTransaction } from "../../../types"
@@ -15,7 +20,6 @@ import { getRangeQueries } from "../pick-up-schedule/helper"
 import RevolutService from "../../common/thirdParty/revolut"
 import CounterPartyService from "../counterparty/service"
 import { configs } from "../../common/utils/config"
-
 
 const { ZOLD_ACCOUNT_ID, REVOLUT_CURRENCY } = configs
 
@@ -296,7 +300,7 @@ export const initiatePayout = async (
         }
 
         const payload = {
-            request_id: 'uoiu',
+            request_id: generateRequestId(),
             account_id: ZOLD_ACCOUNT_ID,
             receiver: {
                 counterparty_id: counterParty.counterPartyId,
