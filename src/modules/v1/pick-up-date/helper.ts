@@ -9,7 +9,7 @@ import { IPickUpDate, IPickUpTime, timeRange } from "../../../types"
 export const composeFilter = (req: Request) => {
     let filterConditions = {}
 
-    let districtId = req.user.district?.id as string
+    let districtId = req.user?.district?.id || ("" as string)
 
     if (districtId) {
         filterConditions = {
