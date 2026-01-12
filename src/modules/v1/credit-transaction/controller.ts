@@ -387,15 +387,38 @@ export const totalBalance = async (
 
         const dateFilter = getDateRange(range as string)
 
+
+        const rangeQueries = getRangeQueries(range as string)
+
+        const currentDateFilter = getDateRange(rangeQueries.current as string)
+        const previousDateFilter = getDateRange(rangeQueries.previous as string)
+
+        const [currentTotal, previousTotal] = await Promise.all([
+            new CreditTransactionService({
+                ...currentDateFilter,
+                type: CreditTransactionType.Credit,
+            }).sum("amount"),
+            new CreditTransactionService({
+                ...previousDateFilter,
+                type: CreditTransactionType.Credit,
+            }).sum("amount"),
+        ])
+
         const total = await new UserService({ ...dateFilter }).sum(
             "creditBalance"
         )
 
+         const percentageChange =
+            ((currentTotal - previousTotal) / previousTotal) * 100
+
         return res.status(200).json(
             success("Total balance of all users fetched successfully", {
                 totalBalance: total,
+                percentageChange
             })
         )
+
+        
     } catch (error) {
         next(error)
     }
