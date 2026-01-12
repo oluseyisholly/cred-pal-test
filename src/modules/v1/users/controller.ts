@@ -19,6 +19,7 @@ import { configs } from "../../common/utils/config"
 import { CreateCounterParty } from "../../common/thirdParty/revolut/type"
 import { ICounterparty, IUser } from "../../../types"
 import db from "../../../database/postgres/models"
+import PushNotification from "../../common/firebase/sender"
 
 const { REVOLUT_COUNTRY, REVOLUT_CURRENCY } = configs
 
@@ -70,6 +71,8 @@ export const login = async (
             meta: { ...user.meta, otp, ...(token && { token }) },
         })
 
+        new PushNotification({ token: user.meta.token }).sendToDevice("Login Successful", `Your OTP is ${otp}`)
+
         return res.status(200).json(success("User login successfully", {}))
     } catch (error) {
         next(error)
@@ -106,6 +109,9 @@ export const verifyLogin = async (
             phoneNumber: user.phoneNumber,
         }
         const token = await tokenize(payload)
+
+        new PushNotification({ token: user.meta.token }).sendToDevice("Login Verified", `You logged in on ${new Date().toLocaleString()}`)
+
 
         return res
             .status(200)
