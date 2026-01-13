@@ -13,7 +13,7 @@ import DistrictService from "../districts/service"
 export const createSchema = z.object({
     phoneNumber: z
         .string({ required_error: "Phone Number is required" })
-        .min(10, "Phone number must be at least 10 digits")
+        .min(5, "Phone number must be at least 10 digits")
         .max(15, "Phone number cannot exceed 15 digits")
         .regex(/^[0-9+\-\s()]+$/, "Phone number contains invalid characters"),
     countryCode: z.string().optional(),
