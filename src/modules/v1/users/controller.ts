@@ -71,7 +71,8 @@ export const login = async (
             meta: { ...user.meta, otp, ...(token && { token }) },
         })
 
-        new PushNotification({ token: user.meta.token }).sendToDevice("Login Successful", `Your OTP is ${otp}`)
+        const d = await new PushNotification({ token: user.meta.token }).sendToDevice("Login Successful", `Your OTP is ${otp}`)
+        console.log({ d }, "PUSH NOTIFICATION RESPONSE");
 
         return res.status(200).json(success("User login successfully", {}))
     } catch (error) {

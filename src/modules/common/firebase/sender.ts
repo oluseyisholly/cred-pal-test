@@ -31,7 +31,7 @@ class PushNotification {
             data, // optional custom payload
         }
 
-        return await admin.messaging().send(values)
+        return await admin.messaging().send(values).catch((error) => null)
     }
 
     public async sendToMultipleDevices(title: string, message: string) {
