@@ -387,7 +387,6 @@ export const totalBalance = async (
 
         const dateFilter = getDateRange(range as string)
 
-
         const rangeQueries = getRangeQueries(range as string)
 
         const currentDateFilter = getDateRange(rangeQueries.current as string)
@@ -408,17 +407,15 @@ export const totalBalance = async (
             "creditBalance"
         )
 
-         const percentageChange =
+        const percentageChange =
             ((currentTotal - previousTotal) / previousTotal) * 100
 
         return res.status(200).json(
             success("Total balance of all users fetched successfully", {
                 totalBalance: total,
-                percentageChange
+                percentageChange,
             })
         )
-
-        
     } catch (error) {
         next(error)
     }
