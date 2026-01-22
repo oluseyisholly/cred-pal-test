@@ -19,6 +19,7 @@ import { configs } from "../../common/utils/config"
 import { CreateCounterParty } from "../../common/thirdParty/revolut/type"
 import { ICounterparty, IUser } from "../../../types"
 import db from "../../../database/postgres/models"
+import PushNotification from "../../common/firebase/sender"
 
 const { REVOLUT_COUNTRY, REVOLUT_CURRENCY } = configs
 
@@ -30,8 +31,11 @@ export const create = async (
     try {
         const otp = generateOTP()
 
+        console.log({ body: req.body }, "REQUEST BODY");
+
         const userClass = new UserService({})
         const user = await userClass.create({
+            type: 'personal',
             ...req.body,
             isActive: true,
             meta: {
@@ -66,6 +70,9 @@ export const login = async (
         await new UserService({ id: user.id }).update({
             meta: { ...user.meta, otp, ...(token && { token }) },
         })
+
+        const d = await new PushNotification({ token: user.meta.token }).sendToDevice("Login Successful", `Your OTP is ${otp}`)
+        console.log({ d }, "PUSH NOTIFICATION RESPONSE");
 
         return res.status(200).json(success("User login successfully", {}))
     } catch (error) {
@@ -103,6 +110,9 @@ export const verifyLogin = async (
             phoneNumber: user.phoneNumber,
         }
         const token = await tokenize(payload)
+
+        new PushNotification({ token: user.meta.token }).sendToDevice("Login Verified", `You logged in on ${new Date().toLocaleString()}`)
+
 
         return res
             .status(200)

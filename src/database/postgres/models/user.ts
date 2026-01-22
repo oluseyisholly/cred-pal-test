@@ -68,6 +68,11 @@ export default function User(sequelize: Sequelize) {
                 allowNull: true,
                 type: DataTypes.STRING,
             },
+            type: {
+                allowNull: true,
+                defaultValue: 'personal',
+                type: DataTypes.STRING,
+            },
             meta: {
                 type: DataTypes.JSONB,
             },

@@ -13,6 +13,8 @@ import DriverService from "./service"
 import { recordAudit } from "../audit-trails/controller"
 import { hashPassword, matchPassword } from "../../common/hashings"
 import { getRangeQueries } from "../pick-up-schedule/helper"
+import Postmark from "../../common/thirdParty/emails/postmark"
+import driverPasswordEmail from "../../common/thirdParty/emails/templates/driverPassword"
 
 export const create = async (
     req: Request,
@@ -22,6 +24,9 @@ export const create = async (
     const { firstName } = req.body
     try {
         const otp = generateOTP()
+        const password = `${firstName}-${Math.floor(
+            1000 + Math.random() * 9000
+        )}`
 
         const userClass = new DriverService({})
         const totalCount = await userClass.countDocuments()
@@ -29,13 +34,18 @@ export const create = async (
             ...req.body,
             isActive: true,
             driverId: `ZT${Number(totalCount).toFixed(5).replace(".", "-")}`,
-            password: hashPassword(
-                `${firstName}-${Math.floor(1000 + Math.random() * 9000)}`
-            ),
+            password: hashPassword(password),
             meta: {
                 otp,
             },
         })
+
+        new Postmark().send(
+            user.email,
+            "Welcome Mail",
+            "Verify Your Account",
+            driverPasswordEmail("Your login password", user.firstName, password)
+        )
 
         return res
             .status(200)

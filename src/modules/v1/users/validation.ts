@@ -13,11 +13,12 @@ import DistrictService from "../districts/service"
 export const createSchema = z.object({
     phoneNumber: z
         .string({ required_error: "Phone Number is required" })
-        .min(10, "Phone number must be at least 10 digits")
+        .min(5, "Phone number must be at least 5 digits")
         .max(15, "Phone number cannot exceed 15 digits")
         .regex(/^[0-9+\-\s()]+$/, "Phone number contains invalid characters"),
     countryCode: z.string().optional(),
     districtId: z.string().optional(),
+    type: z.enum(["personal", "business"]).optional(),
 })
 
 export const updateSchema = z.object({
@@ -27,6 +28,7 @@ export const updateSchema = z.object({
     phoneNumber: z.string({ required_error: "Phone number is required" }),
     country: z.string().optional(),
     districtId: z.string().optional(),
+    type: z.enum(["personal", "business"]).optional(),
     defaultAddress: z
         .object({
             address: z.string({ required_error: "Enter address" }),
@@ -66,6 +68,7 @@ export const onboardingSchema = z.object({
     email: z.string({ required_error: "Enter a valid email" }).email(),
     firstName: z.string({ required_error: "First name is required" }),
     lastName: z.string({ required_error: "Last name is required" }),
+    type: z.enum(["personal", "business"]).optional(),
 })
 
 export const resendSchema = z.object({
@@ -114,15 +117,17 @@ export const validateCreateRequest = async (
             countryCode,
         }).findOne()
 
-        if (user) throw catchError("Email already in use")
+        if (user) throw catchError("Phone Number already in use", 400);
 
+        console.log({ districtId }, "DISTRICT ID");
         if (districtId) {
             const dist = await new DistrictService({ id: districtId }).findOne()
+            console.log({ dist }, "DISTRICT");
             if (!dist)
                 throw catchError(
                     "District not found. Select another district",
                     404
-                )
+                )    
             req.body.district = {
                 name: dist.name,
                 id: dist.id,

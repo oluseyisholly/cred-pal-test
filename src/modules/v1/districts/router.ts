@@ -8,7 +8,7 @@ import {
     validateUpdateRequest,
 } from "./validation"
 import { create, fetch, get, remove, update, } from "./controller"
-import { validator, isAdmin } from "../../common/utils/middleware"
+import { validator, isAdmin, Authenticate } from "../../common/utils/middleware"
 
 const districtRouter = Router({
     caseSensitive: true,
@@ -17,20 +17,22 @@ const districtRouter = Router({
 
 districtRouter.post(
     "/",
+    Authenticate,
     isAdmin,
     validator.body(createSchema),
     validateCreateRequest,
     create
 )
 districtRouter.get("/", fetch)
-districtRouter.get("/:id", get)
+districtRouter.get("/:id", Authenticate, get)
 districtRouter.put(
     "/:id",
+    Authenticate,
     validator.body(updateSchema),
     validateUpdateRequest,
     update
 )
-districtRouter.delete("/:id", remove)
+districtRouter.delete("/:id", Authenticate, remove)
 
 
 export default districtRouter
